@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { MapPin, Heart, Bed, Bath, Maximize2 } from 'lucide-react';
 import { isFavorite, toggleFavorite } from '@/lib/favorites';
 import { formatPriceShort } from '@/lib/priceFormat';
+import { propertyGroupBadge } from '@/lib/propertyGroups';
 import { getCloudinaryThumbUrl } from '@/lib/cloudinary';
 import { getPropertyLabel } from '@/constants/propertyTypes';
 import { generatePropertySlug } from '@/lib/propertySlug';
@@ -81,11 +82,13 @@ function PropertyCard({ property, home = false }: PropertyCardProps) {
           <div className="absolute top-3 left-3 flex gap-2">
             <span className={`inline-flex items-center py-1 px-2.5 text-xs font-semibold text-white rounded-full shadow-sm ${badgeColor}`}>{badgeLabel}</span>
             {isNew && <span className="inline-flex items-center py-1 px-2.5 text-xs font-semibold text-white rounded-full shadow-sm bg-cyan-500">ใหม่</span>}
+            {propertyGroupBadge(property) && <span className="inline-flex items-center py-1 px-2.5 text-xs font-semibold text-slate-800 rounded-full shadow-sm bg-white/95">{propertyGroupBadge(property)}</span>}
           </div>
           <div className="absolute bottom-0 left-0 right-0 p-3 pt-8">
             {property.hotDeal && <div className="text-amber-300 text-[10px] font-bold uppercase tracking-wide mb-0.5">ราคาพิเศษ</div>}
             <div className="text-white font-bold text-lg leading-tight">
               {formatPriceShort(property.price, listingType === 'rent', property.showPrice !== false)}
+              {property.priceMax != null && property.priceMax > property.price && <span className="font-semibold"> – {formatPriceShort(property.priceMax, listingType === 'rent', property.showPrice !== false)}</span>}
             </div>
             {property.showPrice !== false && installmentPerMonth != null && (
               <div className="text-white/90 text-xs mt-0.5">≈ ฿{installmentPerMonth.toLocaleString('th-TH')}/เดือน</div>

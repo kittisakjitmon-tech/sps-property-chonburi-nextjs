@@ -8,7 +8,7 @@ import type { Property } from '@/lib/firestore';
 import { toPropertyCardPayload, type PropertyCardPayload } from '@/lib/propertyCardPayload';
 import { PROPERTY_TYPES } from '@/constants/propertyTypes';
 import { getPropertySearchIntent } from '@/lib/searchIntent';
-import { readPropertyPriceRange, propertyPriceOptions, mergePropertySearchParams, matchesPropertyText, matchesPropertyLocation, propertyListingType, propertySubListingType, propertyCreatedTime } from '@/lib/propertySearch';
+import { readPropertyPriceRange, propertyPriceOptions, mergePropertySearchParams, matchesPropertyText, matchesPropertyLocation, matchesPropertyType, matchesPropertyPrice, matchesPropertyBedrooms, propertyListingType, propertySubListingType, propertyCreatedTime } from '@/lib/propertySearch';
 import PropertyCard from '@/components/PropertyCard';
 import Dropdown from '@/components/ui/Dropdown';
 
@@ -147,17 +147,10 @@ export default function PropertiesClient({ initialProperties, loading = false }:
   const filteredProperties = useMemo(() => {
     return properties.filter((p) => {
       if (!matchesPropertyText(p, debouncedQuery)) return false;
-      if (propertyType && p.propertyType !== propertyType && p.type !== propertyType) return false;
+      if (propertyType && !matchesPropertyType(p, propertyType)) return false;
       if (location && !matchesPropertyLocation(p, location)) return false;
-      if (priceRange) {
-        const [min, max] = priceRange.split('-').map(Number);
-        if (min && p.price < min) return false;
-        if (max && p.price > max) return false;
-      }
-      if (bedrooms) {
-        const minBeds = parseInt(bedrooms);
-        if (p.bedrooms == null || p.bedrooms < minBeds) return false;
-      }
+      if (priceRange && !matchesPropertyPrice(p, priceRange)) return false;
+      if (bedrooms && !matchesPropertyBedrooms(p, parseInt(bedrooms))) return false;
       if (listingType) {
         const isRental = propertyListingType(p) === 'rent';
         if (listingType === 'sale' && isRental) return false;

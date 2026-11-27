@@ -1,5 +1,6 @@
 import type { Property } from './firestore';
 import { getPropertyLabel } from '../constants/propertyTypes';
+import { getPropertyPriceRange, getPropertyTypes, getPropertyVariants, propertyLocationsText } from './propertyGroups';
 
 export const PROPERTY_PRICE_RANGES = [
   { label: 'ไม่เกิน 1 ล้าน', value: '0-1000000' },
@@ -64,13 +65,33 @@ function locationText(property: SearchableProperty) {
   const location = typeof property.location === 'object' ? property.location : null;
   return [typeof property.location === 'string' ? property.location : '', location?.subDistrict,
     location?.district, location?.province, property.district, property.province,
-    property.locationDisplay, property.locationText, property.address].filter(Boolean).join(' ');
+    property.locationDisplay, property.locationText, property.address, propertyLocationsText(property)].filter(Boolean).join(' ');
+}
+
+/** ทรัพย์ที่มีหลายแบบ: ตรงประเภทถ้าแบบใดแบบหนึ่งตรง */
+export function matchesPropertyType(property: Property, type: string) {
+  return getPropertyTypes(property).includes(type);
+}
+
+/** ทรัพย์ที่มีช่วงราคา: ตรงเงื่อนไขถ้าช่วงราคาของทรัพย์ทับกับช่วงที่ค้นหา */
+export function matchesPropertyPrice(property: Property, range: string) {
+  const [min, max] = range.split('-').map(Number);
+  const [low, high] = getPropertyPriceRange(property);
+  if (min && high < min) return false;
+  if (max && low > max) return false;
+  return true;
+}
+
+/** ห้องนอนขั้นต่ำ: ตรงถ้าแบบใดแบบหนึ่งมีห้องนอนถึง */
+export function matchesPropertyBedrooms(property: Property, minBeds: number) {
+  return getPropertyVariants(property).some((v) => v.bedrooms != null && v.bedrooms >= minBeds)
+    || (property.bedrooms != null && property.bedrooms >= minBeds);
 }
 
 export function matchesPropertyText(property: SearchableProperty, query: string) {
   const words = query.trim().toLocaleLowerCase('th').split(/\s+/).filter(Boolean);
   const text = [property.title, property.project, property.displayId, property.propertyId,
-    locationText(property), property.type, property.propertyType, getPropertyLabel(property.type || property.propertyType || ''),
+    locationText(property), ...getPropertyTypes(property).flatMap((t) => [t, getPropertyLabel(t)]),
     ...(Array.isArray(property.tags) ? property.tags : [])].filter(Boolean).join(' ').toLocaleLowerCase('th');
   return words.every((word) => text.includes(word));
 }

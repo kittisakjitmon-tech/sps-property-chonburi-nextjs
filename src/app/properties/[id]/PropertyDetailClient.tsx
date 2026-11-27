@@ -9,6 +9,8 @@ import { formatPrice, maskDigits } from '@/lib/priceFormat';
 import { highlightText } from '@/lib/textHighlight';
 import { getPropertyLabel } from '@/constants/propertyTypes';
 import { getPropertyMapEmbed } from '@/lib/propertyMap';
+import { getPropertyLocations, getPropertyVariants } from '@/lib/propertyGroups';
+import PropertyVariantsTable from '@/components/PropertyVariantsTable';
 import { getCloudinaryLargeUrl, getCloudinaryThumbUrl, isValidImageUrl } from '@/lib/cloudinary';
 import { PRIMARY_CHAT_LABEL, PRIMARY_CHAT_URL } from '@/constants/contact';
 import type { Property } from '@/lib/firestore';
@@ -37,6 +39,7 @@ interface PropertyDetailClientProps {
 
 export default function PropertyDetailClient({ property, loading = false }: PropertyDetailClientProps) {
   const [galleryIndex, setGalleryIndex] = useState(0);
+  const [locationIndex, setLocationIndex] = useState(0);
   const [copied, setCopied] = useState(false);
   const [isSharing, setIsSharing] = useState(false);
   const [toastMessage, setToastMessage] = useState('');
@@ -179,7 +182,13 @@ export default function PropertyDetailClient({ property, loading = false }: Prop
   const areaSqWa = property.area != null && Number(property.area) > 0 ? (Number(property.area) / 4).toFixed(0) : null;
 
   // Map: พิกัดจริง → ลิงก์ที่บันทึกไว้ → แผนที่ระดับพื้นที่
-  const mapEmbed = getPropertyMapEmbed(property);
+  // ทรัพย์ที่มีหลายทำเล: แผนที่เปลี่ยนตามทำเลที่เลือก (ไม่มีหมุด = แผนที่ระดับตำบล)
+  const locations = getPropertyLocations(property);
+  const variants = getPropertyVariants(property);
+  const activeLocation = locations[Math.min(locationIndex, locations.length - 1)];
+  const mapEmbed = locations.length > 1
+    ? getPropertyMapEmbed({ mapUrl: activeLocation.mapUrl, lat: activeLocation.lat, lng: activeLocation.lng, location: { subDistrict: activeLocation.subDistrict, district: activeLocation.district, province: activeLocation.province } })
+    : getPropertyMapEmbed(property);
 
   return (
     <div className="min-h-screen bg-slate-50 pb-24 md:pb-8">
@@ -276,12 +285,15 @@ export default function PropertyDetailClient({ property, loading = false }: Prop
               {/* Location */}
               <div className="flex items-center gap-2 text-slate-500 mb-3">
                 <MapPin className="h-4 w-4" />
-                <span>{[loc.subDistrict, loc.district, loc.province].filter(Boolean).join(', ')}</span>
+                <span>{locations.length > 1
+                  ? `${locations.length} ทำเล: ${locations.map((l) => l.label || l.locationDisplay || l.subDistrict).filter(Boolean).join(' · ')}`
+                  : [loc.subDistrict, loc.district, loc.province].filter(Boolean).join(', ')}</span>
               </div>
 
               <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 mb-4">
                 <p className="text-2xl sm:text-3xl font-bold text-orange-700">
                   {formatPrice(property.price, isRental)}
+                  {property.priceMax != null && property.priceMax > property.price && ` – ${formatPrice(property.priceMax, isRental)}`}
                 </p>
                 {isInstallment && property.price > 0 && (
                   <p className="text-base text-green-700 font-medium">≈ {maskDigits(Math.round(property.price / 120))} บาท/เดือน</p>
@@ -316,6 +328,8 @@ export default function PropertyDetailClient({ property, loading = false }: Prop
                 )}
               </div>
 
+              <PropertyVariantsTable variants={variants} isRental={isRental} />
+
               {/* Description */}
               {property.description && (
                 <div className="border-t border-slate-100 pt-4">
@@ -328,7 +342,7 @@ export default function PropertyDetailClient({ property, loading = false }: Prop
 
             <div className="order-3 bg-white rounded-xl border border-slate-200 overflow-hidden">
               <div className="flex flex-wrap items-center justify-between gap-2 p-4 border-b border-slate-100">
-                <h3 className="font-bold text-slate-900">ตำแหน่งที่ตั้ง</h3>
+                <h3 className="font-bold text-slate-900">ตำแหน่งที่ตั้ง{locations.length > 1 ? ` (${locations.length} ทำเล)` : ''}</h3>
                 {mapEmbed.externalUrl && (
                   <a
                     href={mapEmbed.externalUrl}
@@ -341,6 +355,16 @@ export default function PropertyDetailClient({ property, loading = false }: Prop
                   </a>
                 )}
               </div>
+              {locations.length > 1 && (
+                <div role="group" aria-label="เลือกทำเลที่จะดูบนแผนที่" className="flex flex-wrap gap-2 border-b border-slate-100 p-3">
+                  {locations.map((l, i) => (
+                    <button key={i} type="button" aria-pressed={l === activeLocation} onClick={() => setLocationIndex(i)}
+                      className={`min-h-[44px] rounded-full border px-4 text-sm font-medium touch-manipulation focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-700 ${l === activeLocation ? 'border-blue-900 bg-blue-900 text-white' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'}`}>
+                      {[l.label, l.locationDisplay || l.subDistrict].filter(Boolean).join(' · ')}
+                    </button>
+                  ))}
+                </div>
+              )}
               {mapEmbed.url ? (
                 <>
                   <div className="aspect-video">

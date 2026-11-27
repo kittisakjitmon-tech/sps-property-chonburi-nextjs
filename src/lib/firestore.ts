@@ -59,6 +59,12 @@ export interface Property {
   hotDeal?: boolean;
   showPrice?: boolean;
   description?: string;
+  // หลายทำเล / หลายแบบบ้าน (ทรัพย์เดียว) — ช่องหลักด้านบนคือทำเล/แบบแรก และ price/priceMax คือช่วงของทุกแบบ
+  priceMax?: number | null;
+  locationDisplay?: string;
+  locations?: import('./propertyGroups').PropertyLocationItem[] | null;
+  variants?: import('./propertyGroups').PropertyVariantItem[] | null;
+  types?: string[] | null;
   // Agent
   agentContact?: {
     name?: string;

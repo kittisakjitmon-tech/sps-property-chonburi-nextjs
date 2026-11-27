@@ -34,6 +34,8 @@ export type PropertyCardPayload = Pick<
   | 'showPrice'
   | 'featured'
   | 'createdAt'
+  | 'priceMax'
+  | 'types'
 > & {
   /** เก็บเฉพาะรูปแรกที่การ์ดต้องใช้ */
   images: string[];
@@ -44,6 +46,9 @@ export type PropertyCardPayload = Pick<
   locationText?: string;
   address?: string;
   tags?: string[];
+  /** ทำเล/แบบแบบย่อ ใช้กับป้ายบนการ์ดและการค้นหา (ไม่มีลิงก์แผนที่) */
+  locations?: Property['locations'];
+  variants?: Property['variants'];
 };
 
 type PropertyWithExtras = Property & {
@@ -93,5 +98,13 @@ export function toPropertyCardPayload(property: Property): PropertyCardPayload {
     locationText: source.locationText,
     address: source.address,
     tags: source.tags,
+    priceMax: source.priceMax ?? null,
+    types: source.types ?? null,
+    locations: Array.isArray(source.locations) && source.locations.length > 1
+      ? source.locations.map(({ label, locationDisplay, subDistrict, district, province }) => ({ label, locationDisplay, subDistrict, district, province }))
+      : null,
+    variants: Array.isArray(source.variants) && source.variants.length > 1
+      ? source.variants.map(({ label, type, price, priceMax, bedrooms }) => ({ label, type, price, priceMax, bedrooms }))
+      : null,
   };
 }

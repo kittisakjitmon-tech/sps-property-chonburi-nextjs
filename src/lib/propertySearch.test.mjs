@@ -8,8 +8,9 @@ const asModuleUrl = (source) => `data:text/javascript;base64,${Buffer.from(ts.tr
   compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2020 },
 }).outputText).toString('base64')}`;
 const typesUrl = asModuleUrl(readFileSync(new URL('../constants/propertyTypes.ts', import.meta.url), 'utf8'));
+const groupsUrl = asModuleUrl(readFileSync(new URL('./propertyGroups.ts', import.meta.url), 'utf8'));
 const helperUrl = asModuleUrl(readFileSync(new URL('./propertySearch.ts', import.meta.url), 'utf8')
-  .replace('../constants/propertyTypes', typesUrl));
+  .replace('../constants/propertyTypes', typesUrl).replace("'./propertyGroups'", `'${groupsUrl}'`));
 const { readPropertyPriceRange, propertyPriceOptions, mergePropertySearchParams, matchesPropertyText,
   matchesPropertyLocation, propertyListingType, propertySubListingType, propertyCreatedTime } = await import(helperUrl);
 const { filterPropertiesForSeo, getPropertySearchIntent } = await import(asModuleUrl(
@@ -71,4 +72,23 @@ test('latest sort understands serialized and Firestore timestamps', () => {
   assert.equal(propertyCreatedTime({ createdAt: { toMillis: () => 200000 } }), 200000);
   assert.equal(propertyCreatedTime({ createdAt: 300000 }), 300000);
   assert.equal(propertyCreatedTime({}), 0);
+});
+
+test('listings with several locations, types and a price range match any of them', async () => {
+  const { matchesPropertyLocation, matchesPropertyType, matchesPropertyPrice, matchesPropertyBedrooms, matchesPropertyText } = await import(helperUrl);
+  const p = {
+    title: 'ทาวน์โฮม 2 ชั้น', price: 1500000, priceMax: 2600000, type: 'SPS-TH-2CLASS-ID', bedrooms: 3,
+    location: { subDistrict: 'บ้านเก่า', district: 'พานทอง', province: 'ชลบุรี' },
+    locations: [{ label: 'PP25', subDistrict: 'บ้านเก่า' }, { label: 'PP26', locationDisplay: 'มาบสามเกลียว', subDistrict: 'ดอนหัวฬ่อ' }],
+    variants: [{ type: 'SPS-TH-2CLASS-ID', price: 1500000, bedrooms: 3 }, { type: 'SPS-S-2CLASS-ID', price: 2100000, priceMax: 2600000, bedrooms: 4 }],
+    types: ['SPS-TH-2CLASS-ID', 'SPS-S-2CLASS-ID'],
+  };
+  assert.equal(matchesPropertyLocation(p, 'ดอนหัวฬ่อ'), true);
+  assert.equal(matchesPropertyType(p, 'SPS-S-2CLASS-ID'), true);
+  assert.equal(matchesPropertyType(p, 'SPS-CD-ID'), false);
+  assert.equal(matchesPropertyPrice(p, '2000000-3000000'), true);
+  assert.equal(matchesPropertyPrice(p, '3000000-5000000'), false);
+  assert.equal(matchesPropertyPrice(p, '0-1000000'), false);
+  assert.equal(matchesPropertyBedrooms(p, 4), true);
+  assert.equal(matchesPropertyText(p, 'บ้านเดี่ยว'), true);
 });

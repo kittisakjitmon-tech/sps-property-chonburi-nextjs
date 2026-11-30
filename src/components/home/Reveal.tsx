@@ -39,23 +39,38 @@ export default function Reveal({
     targets.forEach((el) => { el.style.opacity = '0'; el.style.transform = `translateY(${y}px)`; });
 
     let cancelled = false;
+    let fallback: number | undefined;
+    let animation: { cancel: () => void } | undefined;
+    let done = false;
+    // กันเนื้อหาค้างโปร่งใส: ถ้าแอนิเมชันไม่จบตามเวลา (แท็บถูกพัก, โหลด anime.js ไม่ได้) ให้หยุดแอนิเมชันแล้วแสดงทันที
+    const showAll = () => {
+      if (done) return;
+      done = true;
+      window.clearTimeout(fallback);
+      animation?.cancel();
+      targets.forEach((el) => { el.style.opacity = ''; el.style.transform = ''; });
+    };
     const observer = new IntersectionObserver((entries) => {
       if (!entries.some((entry) => entry.isIntersecting)) return;
       observer.disconnect();
-      import('animejs').then(({ animate, stagger }) => {
-        if (cancelled) return;
-        animate(targets, {
-          opacity: [0, 1],
-          translateY: [y, 0],
-          duration: 750,
-          delay: stagger(staggerMs, { start: delayMs }),
-          ease: 'outCubic',
-          onComplete: () => targets.forEach((el) => { el.style.transform = ''; }),
-        });
-      });
+      const duration = 750;
+      fallback = window.setTimeout(showAll, delayMs + staggerMs * targets.length + duration + 800);
+      import('animejs')
+        .then(({ animate, stagger }) => {
+          if (cancelled) return;
+          animation = animate(targets, {
+            opacity: [0, 1],
+            translateY: [y, 0],
+            duration,
+            delay: stagger(staggerMs, { start: delayMs }),
+            ease: 'outCubic',
+            onComplete: showAll,
+          });
+        })
+        .catch(showAll);
     }, { threshold: 0.12, rootMargin: '0px 0px -8% 0px' });
     observer.observe(root);
-    return () => { cancelled = true; observer.disconnect(); };
+    return () => { cancelled = true; observer.disconnect(); showAll(); };
   }, [y, staggerMs, delayMs]);
 
   return <Tag ref={ref} id={id} className={className}>{children}</Tag>;

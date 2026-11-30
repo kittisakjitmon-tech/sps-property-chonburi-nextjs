@@ -3,7 +3,7 @@ import { getLocationString, getPropertyById } from '@/lib/firestore';
 import { extractIdFromSlug } from '@/lib/propertySlug';
 import { getPropertyLabel } from '@/constants/propertyTypes';
 import { formatMaskedPriceShort } from '@/lib/priceFormat';
-import { SITE_URL } from '@/lib/site';
+import { cloudinaryJpg } from '@/lib/cloudinaryJpg';
 import { loadOgFont, ogTextImage, type OgFont, type OgTextImage } from '@/lib/ogText';
 
 /**
@@ -41,24 +41,14 @@ function loadFont(weight: 400 | 700): Promise<OgFont> {
 }
 
 /**
- * รูปผ่าน Cloudinary เป็น JPG (Satori ไม่รองรับ WebP)
+ * รูปเป็น JPG (Satori ไม่รองรับ WebP)
  * - fit: ย่อให้เห็นทั้งภาพ (รวมโปสเตอร์ A4) ไม่ครอป
  * - backdrop: รูปเดียวกันแบบเต็มช่อง + เบลอ ใช้เติมขอบข้างหลังรูป fit
- * รูปที่อยู่ที่อื่น (เช่น Firebase Storage) ใช้ Cloudinary fetch แปลงแบบเดียวกัน
  */
 function photoUrl(url: string, variant: 'fit' | 'backdrop') {
-  const transform = variant === 'fit'
+  return cloudinaryJpg(url, variant === 'fit'
     ? `w_${PHOTO_WIDTH},h_${HEIGHT},c_fit,f_jpg,q_80`
-    : `w_${PHOTO_WIDTH},h_${HEIGHT},c_fill/e_blur:2000/f_jpg,q_60`;
-  const match = url.match(/^(https:\/\/res\.cloudinary\.com\/[^/]+\/image\/upload\/)(.+)$/);
-  if (match) return `${match[1]}${transform}/${match[2].replace(/^[^/]*[a-z]_[^/]*\//, '')}`;
-  const cloudName = process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME;
-  if (!cloudName) return absolute(url);
-  return `https://res.cloudinary.com/${cloudName}/image/fetch/${transform}/${encodeURIComponent(absolute(url))}`;
-}
-
-function absolute(url: string) {
-  return url.startsWith('http') ? url : new URL(url, SITE_URL).toString();
+    : `w_${PHOTO_WIDTH},h_${HEIGHT},c_fill/e_blur:2000/f_jpg,q_60`);
 }
 
 function Text({ image, style }: { image: OgTextImage; style?: React.CSSProperties }) {

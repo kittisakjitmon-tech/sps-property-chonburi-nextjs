@@ -19,6 +19,10 @@ import LeadForm from '@/components/LeadForm';
 import MortgageCalculator from '@/components/MortgageCalculator';
 import Toast from '@/components/Toast';
 
+/** LIFF สำหรับปุ่ม "แชร์การ์ดไป LINE" — ดู src/app/liff/share/page.tsx */
+const LIFF_ID = process.env.NEXT_PUBLIC_LIFF_ID?.trim() || '';
+
+
 const NeighborhoodData = dynamic(() => import('@/components/NeighborhoodData'), {
   ssr: false,
   loading: () => <div className="h-40 bg-slate-100 rounded-xl animate-pulse" />,
@@ -435,6 +439,17 @@ export default function PropertyDetailClient({ property, loading = false }: Prop
                     <span className="hidden sm:inline">{copied ? 'คัดลอกสำเร็จ' : 'คัดลอกลิงก์'}</span>
                   </button>
                 </div>
+                {LIFF_ID && property?.id && (
+                  <a
+                    href={`https://liff.line.me/${LIFF_ID}?id=${encodeURIComponent(property.id)}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-2 flex items-center justify-center gap-2 px-4 py-2.5 min-h-[48px] rounded-xl bg-[#06C755] text-white font-semibold shadow-sm hover:brightness-95 active:scale-[0.98] transition-all"
+                  >
+                    <MessageCircle className="h-5 w-5" aria-hidden="true" />
+                    แชร์การ์ดไป LINE
+                  </a>
+                )}
               </div>
 
               <div className="bg-white rounded-xl border border-blue-100 p-4 sm:p-6 shadow-sm">

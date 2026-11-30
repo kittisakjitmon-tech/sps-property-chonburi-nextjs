@@ -4,7 +4,6 @@ import { useCallback, useState } from 'react';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import { MapPin, Bed, Bath, Maximize2, Share2, Copy, Check, Home, ChevronLeft, ChevronRight, X, Calendar, MessageCircle } from 'lucide-react';
-import { createSpoomeShortUrl } from '@/lib/spoo';
 import { formatPrice, maskDigits } from '@/lib/priceFormat';
 import { highlightText } from '@/lib/textHighlight';
 import { getPropertyLabel } from '@/constants/propertyTypes';
@@ -75,8 +74,9 @@ export default function PropertyDetailClient({ property, loading = false }: Prop
 
   const handleCopyLink = async () => {
     try {
-      const longUrl = window.location.href;
-      const shortUrl = await createSpoomeShortUrl(longUrl);
+      // ลิงก์สั้นตัวอังกฤษล้วนของโดเมนเรา — LINE/Facebook ตรวจจับลิงก์ได้ครบและดึงการ์ดพรีวิวได้
+      // (ลิงก์ slug ภาษาไทยมักถูก LINE ตัดกลางทาง) /properties/{id} จะ redirect ไปหน้าเต็มเอง
+      const shortUrl = property?.id ? `${window.location.origin}/properties/${property.id}` : window.location.href;
       await navigator.clipboard.writeText(shortUrl);
       setToastMessage(`คัดลอกลิงก์แล้ว: ${shortUrl}`);
       setShowToast(true);

@@ -19,6 +19,14 @@ type Status =
   | { kind: 'sent' }
   | { kind: 'error'; message: string };
 
+/** รหัส/ข้อความจาก LIFF (เช่น FORBIDDEN, INVALID_ARGUMENT) แสดงต่อท้าย เพื่อให้รู้สาเหตุ */
+function describeLiffError(error: unknown) {
+  if (!error || typeof error !== 'object') return '';
+  const { code, message } = error as { code?: string; message?: string };
+  const detail = [code, message].filter(Boolean).join(': ');
+  return detail ? `\n(${detail})` : '';
+}
+
 function propertyIdFromUrl() {
   const params = new URLSearchParams(window.location.search);
   const direct = params.get('id');
@@ -48,7 +56,7 @@ export default function LiffSharePage() {
       }
     } catch (error) {
       console.error('shareTargetPicker error', error);
-      setStatus({ kind: 'error', message: 'ส่งการ์ดไม่สำเร็จ กรุณาลองใหม่อีกครั้ง' });
+      setStatus({ kind: 'error', message: `ส่งการ์ดไม่สำเร็จ กรุณาลองใหม่อีกครั้ง${describeLiffError(error)}` });
     }
   }, []);
 
@@ -90,7 +98,7 @@ export default function LiffSharePage() {
         }
       } catch (error) {
         console.error('LIFF error', error);
-        if (!cancelled) setStatus({ kind: 'error', message: 'เปิดการแชร์ไม่สำเร็จ กรุณาลองใหม่อีกครั้ง' });
+        if (!cancelled) setStatus({ kind: 'error', message: `เปิดการแชร์ไม่สำเร็จ กรุณาลองใหม่อีกครั้ง${describeLiffError(error)}` });
       }
     })();
     return () => { cancelled = true; };
@@ -121,7 +129,7 @@ export default function LiffSharePage() {
             </button>
           </>
         )}
-        {status.kind === 'error' && <p className="mt-3 text-red-600">{status.message}</p>}
+        {status.kind === 'error' && <p className="mt-3 whitespace-pre-line break-words text-red-600">{status.message}</p>}
       </div>
     </main>
   );

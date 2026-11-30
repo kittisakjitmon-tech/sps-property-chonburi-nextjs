@@ -52,7 +52,8 @@ export async function generateMetadata({ params }: PropertyDetailPageProps): Pro
   ].filter(Boolean).join(' • ');
   const description = `${facts} ดูรูปภาพ รายละเอียด และนัดชมทรัพย์กับ SPS Property Solution`;
   const canonicalPath = getPropertyPath(property);
-  const ogImage = property.coverImageUrl || property.images?.[0] || '/logo.png';
+  // รูปการ์ดพรีวิว 1200×630 (รูปบ้าน + ชื่อ ราคา ห้อง) สำหรับ LINE / Facebook — ดู src/app/og/property/[id]/route.tsx
+  const ogImage = `/og/property/${property.id}`;
 
   return {
     title,
@@ -64,7 +65,7 @@ export async function generateMetadata({ params }: PropertyDetailPageProps): Pro
       description,
       url: canonicalPath,
       type: 'website',
-      images: [{ url: ogImage, alt: title }],
+      images: [{ url: ogImage, width: 1200, height: 630, alt: title }],
     },
     twitter: { card: 'summary_large_image', title, description, images: [ogImage] },
   };

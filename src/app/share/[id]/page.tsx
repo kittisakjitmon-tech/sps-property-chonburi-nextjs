@@ -55,12 +55,9 @@ export async function generateMetadata({ params }: SharePageProps): Promise<Meta
     const priceString = formatPriceShort(property.price, isRental, property.showPrice !== false);
     const description = `ราคา ${priceString}${locationString ? ` - ${locationString}` : ''}`;
     
-    // Get the best image for OG
-    const defaultImg = 'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=1200';
-    const rawImgs = property.images || [];
-    const ogImageUrl = property.coverImageUrl || rawImgs[0] || defaultImg;
-    
     const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || 'https://spspropertysolution.com';
+    // รูปการ์ดพรีวิว 1200×630 เดียวกับหน้าทรัพย์ — ดู src/app/og/property/[id]/route.tsx
+    const ogImageUrl = `${baseUrl}/og/property/${property.id || propertyId}`;
     
     return {
       title: `${typeLabel} | SPS Property`,

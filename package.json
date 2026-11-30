@@ -21,6 +21,7 @@
     "date-fns": "^4.1.0",
     "firebase": "^12.11.0",
     "firebase-admin": "^13.7.0",
+    "fontkit": "^3.0.0",
     "image-compressor": "^2.0.3",
     "lucide-react": "^1.6.0",
     "next": "16.2.1",

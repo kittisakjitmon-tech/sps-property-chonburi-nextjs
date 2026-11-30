@@ -8,7 +8,7 @@ import type { Property } from '@/lib/firestore';
 import { toPropertyCardPayload, type PropertyCardPayload } from '@/lib/propertyCardPayload';
 import { PROPERTY_TYPES } from '@/constants/propertyTypes';
 import { getPropertySearchIntent } from '@/lib/searchIntent';
-import { readPropertyPriceRange, propertyPriceOptions, mergePropertySearchParams, matchesPropertyText, matchesPropertyLocation, matchesPropertyType, matchesPropertyPrice, matchesPropertyBedrooms, propertyListingType, propertySubListingType, propertyCreatedTime } from '@/lib/propertySearch';
+import { readPropertyPriceRange, propertyPriceOptions, mergePropertySearchParams, matchesPropertyText, isPropertyCodeQuery, matchesPropertyCode, matchesPropertyLocation, matchesPropertyType, matchesPropertyPrice, matchesPropertyBedrooms, propertyListingType, propertySubListingType, propertyCreatedTime } from '@/lib/propertySearch';
 import PropertyCard from '@/components/PropertyCard';
 import Dropdown from '@/components/ui/Dropdown';
 
@@ -145,6 +145,10 @@ export default function PropertiesClient({ initialProperties, loading = false }:
 
   // Filter properties
   const filteredProperties = useMemo(() => {
+    // ค้นด้วยรหัสทรัพย์: แสดงทรัพย์ที่ตรงรหัสเสมอ ไม่ติดตัวกรองอื่น (เช่น แท็บ "ซื้อ" จากหน้าแรก)
+    if (isPropertyCodeQuery(debouncedQuery)) {
+      return properties.filter((p) => matchesPropertyCode(p, debouncedQuery));
+    }
     return properties.filter((p) => {
       if (!matchesPropertyText(p, debouncedQuery)) return false;
       if (propertyType && !matchesPropertyType(p, propertyType)) return false;
@@ -270,7 +274,7 @@ export default function PropertiesClient({ initialProperties, loading = false }:
                 type="search"
                 value={searchQuery}
                 onChange={(event) => setSearchQuery(event.target.value)}
-                placeholder="ทำเลหรือชื่อโครงการ"
+                placeholder="ทำเล, โครงการ หรือรหัสทรัพย์"
                 className="[&::-webkit-search-cancel-button]:appearance-none w-full min-h-[52px] pl-12 pr-12 py-3 rounded-2xl border-2 border-white/50 bg-white text-slate-900 placeholder-slate-500 focus:outline-none focus:border-blue-300 transition-all text-base shadow-xl"
               />
               {searchQuery.length > 0 && (

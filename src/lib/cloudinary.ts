@@ -13,7 +13,7 @@ interface CloudinaryParsedPath {
 interface CloudinaryOptions {
   width?: number;
   height?: number;
-  crop?: 'fill' | 'fit' | 'scale' | 'thumb';
+  crop?: 'fill' | 'fit' | 'limit' | 'scale' | 'thumb';
   quality?: 'auto' | number;
   format?: 'auto' | 'webp' | 'avif';
 }
@@ -165,7 +165,8 @@ export function getCloudinaryMediumUrl(url: string): string {
 
 /**
  * URL รูปขนาดใหญ่ สำหรับหน้า detail gallery — WebP
+ * ใช้ c_limit (ย่อเฉพาะเมื่อใหญ่เกิน ไม่ crop) เพื่อให้รูปแนวตั้ง เช่น โปสเตอร์ A4 แสดงครบทั้งภาพ
  */
 export function getCloudinaryLargeUrl(url: string): string {
-  return getOptimizedImageUrl(url, { width: 1200, height: 675, crop: 'fill' });
+  return getOptimizedImageUrl(url, { width: 1600, height: 1600, crop: 'limit' });
 }

@@ -209,16 +209,26 @@ export default function PropertyDetailClient({ property, loading = false }: Prop
             <div className="order-2 lg:order-1 bg-white rounded-xl overflow-hidden shadow-sm">
               <button
                 type="button"
-                className="relative block w-full h-[280px] sm:h-[380px] md:h-[500px] bg-slate-200 cursor-zoom-in"
+                className="relative block w-full h-[280px] sm:h-[380px] md:h-[500px] overflow-hidden bg-slate-200 cursor-zoom-in"
                 onClick={() => { setLightboxIndex(galleryIndex); setLightboxOpen(true); }}
                 aria-label={`ขยายรูปภาพที่ ${galleryIndex + 1} จาก ${imgs.length}`}
               >
+                {/* พื้นหลังเบลอเติมช่องว่าง เมื่อรูปไม่ใช่สัดส่วนแนวนอน (เช่น โปสเตอร์ A4) */}
+                <OptimizedImage
+                  src={getCloudinaryThumbUrl(imgs[galleryIndex]) || imgs[galleryIndex]}
+                  alt=""
+                  aria-hidden
+                  fill
+                  sizes="100px"
+                  className="object-cover scale-110 blur-2xl opacity-60"
+                  draggable={false}
+                />
                 <OptimizedImage
                   src={getCloudinaryLargeUrl(imgs[galleryIndex]) || imgs[galleryIndex]}
                   alt={`${typeLabel} - รูปภาพที่ ${galleryIndex + 1}`}
                   fill
                   sizes="(max-width: 1024px) 100vw, 66vw"
-                  className="object-cover"
+                  className="object-contain"
                   priority
                   draggable={false}
                 />

@@ -88,7 +88,24 @@ export function matchesPropertyBedrooms(property: Property, minBeds: number) {
     || (property.bedrooms != null && property.bedrooms >= minBeds);
 }
 
+/** รหัสทรัพย์แบบไม่สนตัวพิมพ์/ขีด/ช่องว่าง เช่น "sps cd 485" = "SPS-CD-485" */
+function normalizePropertyCode(value: string) {
+  return value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+}
+
+/** คำค้นที่เป็นรหัสทรัพย์ (ขึ้นต้นด้วย SPS) */
+export function isPropertyCodeQuery(query: string) {
+  return /^SPS[A-Z0-9]*\d/.test(normalizePropertyCode(query));
+}
+
+export function matchesPropertyCode(property: SearchableProperty, query: string) {
+  const code = normalizePropertyCode(query);
+  if (!code) return false;
+  return [property.displayId, property.propertyId].some((id) => id && normalizePropertyCode(id).includes(code));
+}
+
 export function matchesPropertyText(property: SearchableProperty, query: string) {
+  if (isPropertyCodeQuery(query)) return matchesPropertyCode(property, query);
   const words = query.trim().toLocaleLowerCase('th').split(/\s+/).filter(Boolean);
   const text = [property.title, property.project, property.displayId, property.propertyId,
     locationText(property), ...getPropertyTypes(property).flatMap((t) => [t, getPropertyLabel(t)]),

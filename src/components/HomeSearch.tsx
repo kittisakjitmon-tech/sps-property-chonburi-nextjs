@@ -120,7 +120,7 @@ export default function HomeSearch() {
               type="search"
               value={searchQuery}
               onChange={(event) => setSearchQuery(event.target.value)}
-              placeholder="ทำเลหรือชื่อโครงการ"
+              placeholder="ทำเล, โครงการ หรือรหัสทรัพย์"
               className="w-full min-h-[48px] pl-10 pr-3 py-3 rounded-xl bg-slate-50 border-2 border-transparent focus:border-blue-200 focus:bg-white focus:outline-none transition-all text-base sm:text-sm font-medium"
             />
           </div>

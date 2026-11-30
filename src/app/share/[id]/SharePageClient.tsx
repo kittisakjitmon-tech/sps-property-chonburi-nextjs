@@ -165,10 +165,17 @@ export default function SharePageClient({ id, propertyData }: SharePageClientPro
             className="relative h-[500px] md:h-[550px] cursor-pointer overflow-hidden"
             onClick={() => setShowAllPhotos(true)}
           >
+            {/* พื้นหลังเบลอเติมช่องว่าง เมื่อรูปไม่ใช่สัดส่วนแนวนอน (เช่น โปสเตอร์ A4) */}
+            <img
+              src={getCloudinaryThumbUrl(imgs[galleryIndex]) || imgs[galleryIndex]}
+              alt=""
+              aria-hidden
+              className="absolute inset-0 w-full h-full object-cover scale-110 blur-2xl opacity-60"
+            />
             <img
               src={getCloudinaryLargeUrl(imgs[galleryIndex]) || imgs[galleryIndex]}
               alt={property.title || typeLabel}
-              className="w-full h-full object-cover"
+              className="relative w-full h-full object-contain"
             />
 
             {/* Gradient Overlay */}

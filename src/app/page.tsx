@@ -3,20 +3,20 @@ import type { Metadata } from "next";
 export const dynamic = 'force-dynamic';
 import Link from "next/link";
 import {
-  Building2,
+  ArrowRight,
   Award,
-  Users,
-  Clock,
-  MapPin,
-  MessageCircle,
-  Home as HomeIcon,
-  Wallet,
   BadgeCheck,
-  Zap,
-  Trophy,
+  Building2,
   CheckCircle2,
-  Lightbulb,
+  Clock,
   Handshake,
+  Home as HomeIcon,
+  Lightbulb,
+  MapPin,
+  Trophy,
+  Users,
+  Wallet,
+  Zap,
 } from "lucide-react";
 import {
   getFeaturedBlogs,
@@ -26,11 +26,14 @@ import {
   getRecentProperties,
 } from "@/lib/firestore";
 import { generateBlogSlug } from "@/lib/blogSlug";
-import HeroSlider from "@/components/HeroSlider";
+import { propertyCreatedTime } from "@/lib/propertySearch";
+import HomeHeroSlider from "@/components/home/HomeHeroSlider";
+import HomeListingCard from "@/components/home/HomeListingCard";
 import HomeSearch from "@/components/HomeSearch";
-import PropertyCardCompact from "@/components/PropertyCardCompact";
-import PropertyTabsSection from "@/components/PropertyTabsSection";
 import OptimizedImage from "@/components/OptimizedImage";
+import CountUp from "@/components/home/CountUp";
+import Reveal from "@/components/home/Reveal";
+import PropertyTabsSection from "@/components/PropertyTabsSection";
 import { PRIMARY_CHAT_LABEL, PRIMARY_CHAT_URL } from "@/constants/contact";
 import { SITE_DESCRIPTION } from "@/lib/site";
 
@@ -50,12 +53,45 @@ export const metadata: Metadata = {
   },
 };
 
-const serviceHighlights = [
-  { icon: CheckCircle2, title: "รับปิดหนี้ รวมหนี้ ผ่อนทางเดียว" },
-  { icon: Building2, title: "บริการสินเชื่อครบวงจร ดูแลทุกขั้นตอน" },
-  { icon: Lightbulb, title: "รับปรึกษาภาระหนี้สินเกินรายได้" },
-  { icon: Handshake, title: "บริการครบวงจรทุกขั้นตอน" },
+const SERVICES = [
+  { Icon: CheckCircle2, title: "รับปิดหนี้ รวมหนี้ ผ่อนทางเดียว" },
+  { Icon: Building2, title: "บริการสินเชื่อครบวงจร ดูแลทุกขั้นตอน" },
+  { Icon: Lightbulb, title: "รับปรึกษาภาระหนี้สินเกินรายได้" },
+  { Icon: Handshake, title: "บริการครบวงจรทุกขั้นตอน" },
 ];
+
+const WHY_SPS = [
+  { Icon: HomeIcon, title: "ทรัพย์ครบ", desc: "ทุกประเภท", color: "bg-blue-100 text-blue-700" },
+  { Icon: Wallet, title: "ปิดหนี้", desc: "รวมหนี้ได้", color: "bg-emerald-100 text-emerald-700" },
+  { Icon: BadgeCheck, title: "ครบวงจร", desc: "ดูแลจบ", color: "bg-purple-100 text-purple-700" },
+  { Icon: MapPin, title: "รู้ทำเล", desc: "ชลบุรี", color: "bg-amber-100 text-amber-700" },
+  { Icon: Zap, title: "ตอบเร็ว", desc: "24/7", color: "bg-cyan-100 text-cyan-700" },
+  { Icon: Trophy, title: "12 ปี", desc: "ประสบการณ์", color: "bg-rose-100 text-rose-700" },
+];
+
+const NEW_LISTING_MS = 7 * 24 * 60 * 60 * 1000;
+
+/** ทรัพย์ที่ลงไม่เกิน 7 วัน แสดงป้าย "ใหม่" */
+function isNewListing(property: Parameters<typeof propertyCreatedTime>[0]) {
+  return Date.now() - propertyCreatedTime(property) < NEW_LISTING_MS;
+}
+
+/** หัวข้อ section + ลิงก์ "ดูทั้งหมด" */
+function SectionHeading({ title, count, href }: { title: string; count?: string; href?: string }) {
+  return (
+    <div data-reveal className="mb-5 flex flex-wrap items-baseline justify-between gap-4">
+      <div className="flex items-baseline gap-3">
+        <h2 className="m-0 text-[28px] font-bold tracking-[-0.01em] text-[#0F1B3D]">{title}</h2>
+        {count && <span className="text-sm text-[#4A5878] tabular-nums">{count}</span>}
+      </div>
+      {href && (
+        <Link href={href} className="inline-flex min-h-[44px] items-center gap-1 text-[15px] font-semibold text-blue-900 hover:underline">
+          ดูทั้งหมด <ArrowRight className="h-4 w-4" aria-hidden="true" />
+        </Link>
+      )}
+    </div>
+  );
+}
 
 export default async function HomePage() {
   // ดึงเท่าที่ใช้จริง: ล่าสุด 30 รายการ (ใช้ทั้ง section "บ้านล่าสุด" และ fallback ของ "ทรัพย์แนะนำ")
@@ -75,271 +111,201 @@ export default async function HomePage() {
     : recentProperties.filter((property) => !latestIds.has(property.id)).slice(0, 18);
 
   const stats = [
-    { icon: Building2, value: propertyCount.toLocaleString('th-TH'), label: "ทรัพย์ในระบบ" },
-    { icon: Award, value: "12+", label: "ปีประสบการณ์" },
-    { icon: Users, value: "1,200+", label: "ลูกค้า" },
-    { icon: Clock, value: "24/7", label: "บริการ" },
+    { Icon: Building2, value: propertyCount.toLocaleString('th-TH'), label: "ทรัพย์ในระบบ" },
+    { Icon: Award, value: "12+", label: "ปีประสบการณ์" },
+    { Icon: Users, value: "1,200+", label: "ลูกค้า" },
+    { Icon: Clock, value: "24/7", label: "บริการ" },
   ];
 
   return (
-    <>
-      <main className="min-h-screen bg-slate-50">
+    <main className="min-h-screen bg-white text-[#0F1B3D]">
+      {/* ── Hero: สไลด์ + กล่องค้นหาคร่อมขอบล่าง ── */}
+      <HomeHeroSlider />
+      <Reveal className="relative z-[4] mx-auto -mt-12 max-w-[1200px] px-4 sm:px-6" delayMs={200} y={24}>
+        <HomeSearch />
+      </Reveal>
 
-        {/* ── Hero Section (Compact) ── */}
-        <HeroSlider>
-          <div className="text-center mb-4">
-            <h1 className="text-2xl sm:text-4xl lg:text-5xl font-extrabold text-white mb-2">
-              ค้นหาบ้านและคอนโด <span className="text-yellow-400 drop-shadow">อมตะซิตี้ ชลบุรี</span>
-            </h1>
-            <p className="text-sm sm:text-base text-blue-100">ซื้อ เช่า ผ่อนตรง พร้อมบริการปรึกษาสินเชื่อ</p>
-          </div>
-          <HomeSearch />
-          <div className="hidden sm:block relative w-full max-w-4xl mx-auto mt-3">
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3">
-              {serviceHighlights.map((item) => {
-                const IconComponent = item.icon;
-                return (
-                  <div key={item.title} className="flex items-center gap-3 p-3 rounded-xl border border-white/10 bg-white/5 backdrop-blur-md">
-                    <IconComponent className="h-4 w-4 text-yellow-400 shrink-0" aria-hidden="true" />
-                    <p className="text-white text-xs sm:text-sm font-medium leading-snug">{item.title}</p>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Location Tag */}
-          <div className="flex items-center justify-center gap-2 text-gray-300 text-xs mt-3">
-            <MapPin className="h-3.5 w-3.5" />
-            <p>ชลบุรี ฉะเชิงเทรา ระยอง ปทุมธานี กทม.</p>
-          </div>
-        </HeroSlider>
-
-        {/* ── Stats Strip (Compact) ── */}
-        <section className="bg-blue-900 py-4 sm:py-5">
-          <div className="max-w-7xl mx-auto px-4">
-            <div className="grid grid-cols-4 gap-2 sm:gap-4 text-center">
-              {stats.map((stat) => {
-                const Icon = stat.icon;
-                return (
-                  <div key={stat.label} className="flex flex-col items-center gap-1 py-2 px-1">
-                    <Icon className="h-5 w-5 sm:h-6 sm:w-6 text-yellow-400 mb-1" />
-                    <span className="text-xl sm:text-3xl font-extrabold text-yellow-400 leading-none tracking-tight">
-                      {stat.value}
-                    </span>
-                    <span className="text-[10px] sm:text-xs text-blue-200 font-medium mt-1">{stat.label}</span>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        </section>
-
-        {/* ── Latest Properties Section (Featured) ── */}
-        {newProperties.length > 0 && (
-          <section className="py-4 sm:py-6 bg-gradient-to-r from-cyan-50 to-blue-50 border-y border-cyan-100">
-            <div className="max-w-7xl mx-auto px-4">
-              {/* Section Header */}
-              <div className="flex items-center justify-between mb-3">
-                <div className="flex items-center gap-2">
-                  <span className="text-xl">🆕</span>
-                  <h2 className="text-lg font-bold text-slate-900">บ้านล่าสุด</h2>
-                  <span className="text-xs font-medium text-cyan-600 bg-cyan-100 px-2 py-0.5 rounded-full">
-                    {newProperties.length} ทรัพย์
-                  </span>
-                </div>
-                <Link
-                  href="/properties"
-                  className="text-xs font-semibold text-blue-900 hover:text-blue-700"
-                >
-                  ดูทั้งหมด →
-                </Link>
-              </div>
-
-              {/* Horizontal Scroll Cards with Indicator */}
-              <div className="relative">
-                <div className="flex gap-3 overflow-x-auto pb-2 scrollbar-hide -mx-4 px-4 scroll-smooth">
-                  {newProperties.map((property) => (
-                    <div key={property.id} className="w-64 sm:w-72 shrink-0">
-                      <PropertyCardCompact property={property} featured isNew />
-                    </div>
-                  ))}
-                </div>
-                {/* Gradient fade indicator for scroll */}
-                <div className="absolute right-0 top-0 bottom-2 w-8 bg-gradient-to-l from-cyan-50 to-transparent pointer-events-none sm:hidden" />
+      {/* ── ตัวเลขสำคัญ ── */}
+      <section aria-label="ตัวเลขสำคัญ" className="mx-auto max-w-[1200px] px-4 pb-10 pt-8 sm:px-6 sm:pb-14">
+        <Reveal className="grid grid-cols-2 gap-px overflow-hidden rounded border border-blue-900 bg-[#3B5BA9] md:grid-cols-4">
+          {stats.map(({ Icon, value, label }) => (
+            <div key={label} data-reveal className="flex items-center gap-4 bg-blue-900 p-5 sm:p-6">
+              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-white/10">
+                <Icon className="h-6 w-6 text-yellow-400" aria-hidden="true" />
+              </span>
+              <div>
+                <div className="text-[26px] font-bold leading-tight tracking-[-0.02em] text-yellow-400 tabular-nums sm:text-[32px]"><CountUp value={value} /></div>
+                <div className="mt-0.5 text-sm text-[#DBE6FF]">{label}</div>
               </div>
             </div>
-          </section>
-        )}
+          ))}
+        </Reveal>
+      </section>
 
-        {/* ── Main Property Section with Tabs ── */}
-        <div className="border-t border-slate-200">
-          <PropertyTabsSection
-            initialProperties={recommendedProperties}
-            totalCount={propertyCount}
-          />
+      {/* ── บ้านล่าสุด ── */}
+      {newProperties.length > 0 && (
+        <Reveal as="section" id="latest" className="mx-auto max-w-[1200px] px-4 pb-10 sm:px-6 sm:pb-14">
+          <SectionHeading title="บ้านล่าสุด" count={`${newProperties.length} ทรัพย์`} href="/properties" />
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+            {newProperties.map((property) => (
+              <div key={property.id} data-reveal className="flex">
+                <HomeListingCard property={property} isNew={isNewListing(property)} />
+              </div>
+            ))}
+          </div>
+        </Reveal>
+      )}
+
+      {/* ── ทรัพย์แนะนำ (แท็บตามประเภท) ── */}
+      <div className="border-t border-[#DCE4F2]">
+        <PropertyTabsSection initialProperties={recommendedProperties} totalCount={propertyCount} />
+      </div>
+
+      {/* ── บริการ ── */}
+      <section className="border-y border-[#DCE4F2] bg-[#F2F6FF]">
+        <Reveal className="mx-auto grid max-w-[1200px] items-start gap-8 px-4 py-10 sm:px-6 sm:py-14 lg:grid-cols-2 lg:gap-12">
+          <div data-reveal>
+            <h2 className="m-0 text-balance text-[28px] font-bold tracking-[-0.01em]">ซื้อบ้านไม่ใช่แค่หาทรัพย์ แต่ต้องผ่อนไหวด้วย</h2>
+            <p className="mt-4 max-w-[460px] text-pretty text-base text-[#4A5878]">
+              ให้บริการในชลบุรี ฉะเชิงเทรา ระยอง ปทุมธานี และกรุงเทพมหานคร
+            </p>
+            <a
+              href={PRIMARY_CHAT_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-6 inline-flex min-h-[48px] items-center rounded bg-blue-900 px-6 text-base font-semibold text-white hover:bg-blue-800"
+            >
+              ปรึกษาฟรี
+            </a>
+          </div>
+          <ul className="m-0 grid list-none gap-px overflow-hidden rounded border border-[#DCE4F2] bg-[#DCE4F2] p-0">
+            {SERVICES.map(({ Icon, title }) => (
+              <li key={title} data-reveal className="flex items-center gap-4 bg-white px-5 py-4 text-base font-medium">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-blue-50">
+                  <Icon className="h-5 w-5 text-blue-900" aria-hidden="true" />
+                </span>
+                {title}
+              </li>
+            ))}
+          </ul>
+        </Reveal>
+      </section>
+
+      {/* ── ทำไมต้อง SPS ── */}
+      <Reveal as="section" className="mx-auto max-w-[1200px] px-4 py-10 sm:px-6 sm:py-14">
+        <h2 data-reveal className="mb-5 mt-0 text-[28px] font-bold tracking-[-0.01em]">ทำไมต้อง SPS</h2>
+        <div className="grid grid-cols-1 gap-px overflow-hidden rounded border border-[#DCE4F2] bg-[#DCE4F2] sm:grid-cols-2 lg:grid-cols-3">
+          {WHY_SPS.map(({ Icon, title, desc, color }) => (
+            <div key={title} data-reveal className="flex items-center gap-4 bg-white p-5 sm:p-6">
+              <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl ${color}`}>
+                <Icon className="h-6 w-6" aria-hidden="true" />
+              </span>
+              <div>
+                <div className="text-lg font-semibold text-blue-900">{title}</div>
+                <div className="mt-0.5 text-[15px] text-[#4A5878]">{desc}</div>
+              </div>
+            </div>
+          ))}
         </div>
+      </Reveal>
 
-        {/* ── CTA Banner (Compact) ── */}
-        <section className="relative overflow-hidden bg-blue-900 py-6 sm:py-8">
-          <div className="absolute inset-0 opacity-[0.07]">
-            <div
-              className="absolute inset-0"
-              style={{
-                backgroundImage: "radial-gradient(circle, #fff 1px, transparent 1px)",
-                backgroundSize: "24px 24px",
-              }}
-            />
-          </div>
-
-          <div className="relative max-w-6xl mx-auto px-4">
-            <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-              <div className="md:max-w-xl">
-                <div className="inline-flex items-center gap-2 bg-yellow-400/20 border border-yellow-400/40 text-yellow-300 text-xs font-bold uppercase tracking-wider px-3 py-1 rounded-full mb-2">
-                  <MessageCircle className="h-3.5 w-3.5" />
-                  ปรึกษาฟรี
-                </div>
-                <h2 className="text-xl sm:text-2xl font-bold text-white mb-1 leading-tight">
-                  ต้องการความช่วยเหลือในการหาบ้าน?
-                </h2>
-                <p className="text-blue-200 text-xs sm:text-sm">
-                  ทีมงานผู้เชี่ยวชาญพร้อมให้คำปรึกษา ตลอด 24 ชั่วโมง
-                </p>
-              </div>
-
-              <a
-                href={PRIMARY_CHAT_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center justify-center gap-2 bg-white/10 hover:bg-white/20 border border-white/25 text-white font-semibold px-6 py-3 rounded-xl transition-all duration-300 text-sm whitespace-nowrap"
+      {/* ── ทำเลยอดฮิต ── */}
+      {locations.length > 0 && (
+        <Reveal as="section" className="mx-auto max-w-[1200px] px-4 pb-10 sm:px-6 sm:pb-14">
+          <h2 data-reveal className="mb-5 mt-0 text-[28px] font-bold tracking-[-0.01em]">ทำเลยอดฮิต</h2>
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
+            {locations.slice(0, 6).map((loc) => (
+              <Link
+                key={loc.id}
+                href={`/properties?location=${encodeURIComponent(loc.district || loc.province)}`}
+                data-reveal
+                className="group relative aspect-[4/3] overflow-hidden rounded border border-[#DCE4F2] sm:aspect-video"
               >
-                <MessageCircle className="h-4 w-4" />
-                ปรึกษาผ่าน {PRIMARY_CHAT_LABEL}
-              </a>
-            </div>
-          </div>
-        </section>
-
-        {/* ── Why Choose Us (Compact Grid) ── */}
-        <section className="py-4 sm:py-6 bg-slate-50">
-          <div className="max-w-7xl mx-auto px-4">
-            <div className="flex items-center gap-2 mb-3">
-              <span className="w-1 h-5 bg-yellow-400 rounded-full" />
-              <h2 className="text-lg font-bold text-slate-900">ทำไมต้อง SPS</h2>
-            </div>
-
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2 sm:gap-3">
-              {[
-                { Icon: HomeIcon, title: "ทรัพย์ครบ", desc: "ทุกประเภท", color: "bg-blue-100 text-blue-700" },
-                { Icon: Wallet, title: "ปิดหนี้", desc: "รวมหนี้ได้", color: "bg-emerald-100 text-emerald-700" },
-                { Icon: BadgeCheck, title: "ครบวงจร", desc: "ดูแลจบ", color: "bg-purple-100 text-purple-700" },
-                { Icon: MapPin, title: "รู้ทำเล", desc: "ชลบุรี", color: "bg-amber-100 text-amber-700" },
-                { Icon: Zap, title: "ตอบเร็ว", desc: "24/7", color: "bg-cyan-100 text-cyan-700" },
-                { Icon: Trophy, title: "12 ปี", desc: "ประสบการณ์", color: "bg-rose-100 text-rose-700" },
-              ].map(({ Icon, title, desc, color }) => (
-                <div
-                  key={title}
-                  className="flex flex-col items-center text-center p-3 sm:p-4 rounded-xl bg-white hover:shadow-lg hover:-translate-y-0.5 transition-all duration-300 min-h-[100px]"
-                >
-                  <div className={`w-12 h-12 rounded-xl flex items-center justify-center mb-3 ${color}`}>
-                    <Icon className="h-6 w-6" />
-                  </div>
-                  <h3 className="text-sm font-bold text-slate-900 mb-0.5">{title}</h3>
-                  <p className="text-xs text-slate-500">{desc}</p>
+                <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-blue-900 to-blue-600">
+                  <MapPin className="h-12 w-12 text-white/30" aria-hidden="true" />
                 </div>
+                {loc.imageUrl && (
+                  <OptimizedImage
+                    src={loc.imageUrl}
+                    alt={loc.displayName}
+                    fill
+                    sizes="(max-width: 1024px) 50vw, 400px"
+                    className="object-cover transition-transform duration-300 group-hover:scale-105"
+                  />
+                )}
+                <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent" />
+                <div className="absolute inset-x-3 bottom-3 flex items-end justify-between gap-2 text-white">
+                  <span className="flex items-center gap-1.5 text-sm font-semibold drop-shadow sm:text-base">
+                    <MapPin className="h-4 w-4 shrink-0 text-yellow-400" aria-hidden="true" />
+                    {loc.displayName}
+                  </span>
+                  <ArrowRight className="hidden h-4 w-4 shrink-0 sm:block" aria-hidden="true" />
+                </div>
+              </Link>
+            ))}
+          </div>
+        </Reveal>
+      )}
+
+      {/* ── บทความน่าสนใจ ── */}
+      {blogs.length > 0 && (
+        <section className="border-t border-[#DCE4F2]">
+          <Reveal className="mx-auto max-w-[1200px] px-4 py-10 sm:px-6 sm:py-14">
+            <SectionHeading title="บทความน่าสนใจ" href="/blogs" />
+            <div className="grid grid-cols-1 gap-6 sm:grid-cols-3">
+              {blogs.slice(0, 3).map((blog) => (
+                <Link
+                  key={blog.id}
+                  href={`/blogs/${generateBlogSlug(blog)}`}
+                  data-reveal
+                  className="group overflow-hidden rounded border border-[#DCE4F2] bg-white"
+                >
+                  <div className="relative aspect-video bg-[#DCE4F2]">
+                    {blog.images?.[0] && (
+                      <OptimizedImage
+                        src={blog.images[0]}
+                        alt={blog.title}
+                        fill
+                        sizes="(max-width: 640px) 100vw, 400px"
+                        className="object-cover transition-transform duration-300 group-hover:scale-105"
+                      />
+                    )}
+                  </div>
+                  <h3 className="m-0 p-4 text-base font-semibold leading-snug text-pretty line-clamp-2 group-hover:underline">
+                    {blog.title}
+                  </h3>
+                </Link>
               ))}
             </div>
-          </div>
+          </Reveal>
         </section>
+      )}
 
-        {/* ── Popular Locations (Compact) ── */}
-        {locations.length > 0 && (
-          <section className="py-4 sm:py-6 bg-slate-50">
-            <div className="max-w-7xl mx-auto px-4">
-              <div className="flex items-center justify-between mb-3">
-                <div className="flex items-center gap-2">
-                  <span className="w-1 h-5 bg-yellow-400 rounded-full" />
-                  <h2 className="text-lg font-bold text-slate-900">ทำเลยอดฮิต</h2>
-                </div>
-                <Link href="/properties" className="text-xs font-semibold text-blue-900 hover:text-blue-700">
-                  ดูทั้งหมด →
-                </Link>
-              </div>
-
-              {/* Horizontal Scroll for Locations with Scroll Indicator */}
-              <div className="relative">
-                <div className="flex gap-3 overflow-x-auto pb-2 scrollbar-hide -mx-4 px-4 scroll-smooth">
-                  {locations.slice(0, 6).map((loc) => (
-                    <Link
-                      key={loc.id}
-                      href={`/properties?location=${encodeURIComponent(loc.district || loc.province)}`}
-                      className="group relative shrink-0 w-64 sm:w-72 aspect-video rounded-xl overflow-hidden shadow-sm hover:shadow-lg hover:-translate-y-0.5 transition-all duration-300"
-                    >
-                      <div className="absolute inset-0 bg-gradient-to-br from-blue-600 to-blue-500 flex items-center justify-center">
-                        <MapPin className="h-12 w-12 text-white/30" />
-                      </div>
-                      {loc.imageUrl && (
-                        <OptimizedImage src={loc.imageUrl} alt={loc.displayName} fill sizes="(max-width: 640px) 256px, 288px" className="object-cover group-hover:scale-105 transition-transform duration-300" />
-                      )}
-                      <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
-                      <div className="absolute bottom-3 left-3 right-3">
-                        <span className="flex items-center gap-1.5 text-white text-sm font-bold drop-shadow">
-                          <MapPin className="h-4 w-4 text-yellow-400" />
-                          {loc.displayName}
-                        </span>
-                      </div>
-                    </Link>
-                  ))}
-                </div>
-                {/* Gradient fade indicator for scroll */}
-                <div className="absolute right-0 top-0 bottom-2 w-8 bg-gradient-to-l from-slate-50 to-transparent pointer-events-none sm:hidden" />
-              </div>
-            </div>
-          </section>
-        )}
-
-        {/* ── Featured Blogs (Compact) ── */}
-        {blogs.length > 0 && (
-          <section className="py-4 sm:py-6 bg-white">
-            <div className="max-w-7xl mx-auto px-4">
-              <div className="flex items-center justify-between mb-3">
-                <div className="flex items-center gap-2">
-                  <span className="w-1 h-5 bg-blue-600 rounded-full" />
-                  <h2 className="text-lg font-bold text-slate-900">บทความน่าสนใจ</h2>
-                </div>
-                <Link href="/blogs" className="text-xs font-semibold text-blue-900 hover:text-blue-700">
-                  ดูทั้งหมด →
-                </Link>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
-                {blogs.slice(0, 3).map((blog) => (
-                  <Link
-                    key={blog.id}
-                    href={`/blogs/${generateBlogSlug(blog)}`}
-                    className="group bg-slate-50 rounded-xl overflow-hidden hover:shadow-lg hover:-translate-y-0.5 transition-all duration-300"
-                  >
-                    <div className="relative aspect-video bg-slate-100 overflow-hidden">
-                      {blog.images?.[0] ? (
-                        <OptimizedImage src={blog.images[0]} alt={blog.title} fill sizes="(max-width: 640px) 100vw, 33vw" className="object-cover group-hover:scale-105 transition-transform duration-300" />
-                      ) : (
-                        <div className="w-full h-full flex items-center justify-center bg-blue-50">
-                          <span className="text-blue-400 text-xs">ไม่มีรูป</span>
-                        </div>
-                      )}
-                    </div>
-                    <div className="p-3 sm:p-4">
-                      <h3 className="text-sm font-semibold text-slate-900 line-clamp-2 group-hover:text-blue-900 transition-colors leading-snug">
-                        {blog.title}
-                      </h3>
-                    </div>
-                  </Link>
-                ))}
-              </div>
-            </div>
-          </section>
-        )}
-      </main>
-    </>
+      {/* ── CTA ── */}
+      <section className="mx-auto max-w-[1200px] px-4 pb-12 sm:px-6 sm:pb-16">
+        <Reveal className="flex flex-wrap items-center justify-between gap-6 rounded bg-blue-900 p-8 text-white sm:p-10">
+          <div className="max-w-[560px]">
+            <h2 className="m-0 text-balance text-[28px] font-bold tracking-[-0.01em]">ต้องการความช่วยเหลือในการหาบ้าน?</h2>
+            <p className="mt-2 text-base text-[#DBE6FF]">ทีมงานพร้อมตอบตลอด 24 ชั่วโมง</p>
+          </div>
+          <div className="flex flex-wrap gap-3">
+            <a
+              href={PRIMARY_CHAT_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-[48px] items-center rounded bg-white px-6 text-base font-semibold text-blue-900 hover:opacity-90"
+            >
+              ปรึกษาผ่าน {PRIMARY_CHAT_LABEL}
+            </a>
+            <Link
+              href="/properties"
+              className="inline-flex min-h-[48px] items-center rounded border border-white px-6 text-base font-semibold text-white hover:bg-white/10"
+            >
+              ดูทรัพย์ทั้งหมด (<span className="tabular-nums">{propertyCount.toLocaleString('th-TH')}+</span>)
+            </Link>
+          </div>
+        </Reveal>
+      </section>
+    </main>
   );
 }

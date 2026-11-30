@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Home, KeyRound, Sparkles, Search, MapPin } from "lucide-react";
+import { Search, MapPin } from "lucide-react";
 import { PROPERTY_TYPES } from "@/constants/propertyTypes";
 
 const PRICE_RANGES = [
@@ -23,10 +23,17 @@ const QUICK_LOCATIONS = [
   { label: "ศรีราชา", value: "ศรีราชา" },
   { label: "บ้านบึง", value: "บ้านบึง" },
   { label: "ต่ำกว่า 2 ล้าน", value: "price-0-2000000" },
-  { label: "บ้านเดี่ยว", value: "บ้านเดี่ยว" },
-  { label: "คอนโด", value: "คอนโด" },
 ];
 
+const TABS = [
+  { id: "buy", label: "ซื้อ" },
+  { id: "rent", label: "เช่า" },
+  { id: "installment", label: "ผ่อนตรง" },
+];
+
+const fieldClass = "w-full min-h-[52px] px-3 rounded border border-[#DCE4F2] bg-white text-[15px] text-[#0F1B3D] focus:border-blue-900 focus:outline-none";
+
+/** กล่องค้นหาหน้าแรก (ดีไซน์ "แบบผสม") — วางคร่อมขอบล่างของสไลด์ hero */
 export default function HomeSearch() {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState("buy");
@@ -70,17 +77,7 @@ export default function HomeSearch() {
       const [, min = "", max = ""] = value.split("-");
       params.set("priceRange", `${min}-${max}`);
     } else {
-      const propertyTypeKeywords: Record<string, string> = {
-        "บ้านเดี่ยว": "SPS-S-2CLASS-ID",
-        "คอนโด": "SPS-CD-ID",
-        "ทาวน์โฮม": "SPS-TH-2CLASS-ID",
-      };
-
-      if (propertyTypeKeywords[value]) {
-        params.set("propertyType", propertyTypeKeywords[value]);
-      } else {
-        params.set("location", value);
-      }
+      params.set("location", value);
     }
 
     const queryString = params.toString();
@@ -88,86 +85,83 @@ export default function HomeSearch() {
   };
 
   return (
-    <div className="w-full max-w-5xl mx-auto px-2 sm:px-0">
-      <div className="flex gap-1" role="group" aria-label="ประเภทการค้นหา">
-        {[
-          { id: "buy", label: "ซื้อ", icon: Home },
-          { id: "rent", label: "เช่า", icon: KeyRound },
-          { id: "installment", label: "ผ่อนตรง", icon: Sparkles },
-        ].map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            aria-pressed={activeTab === tab.id}
-            onClick={() => setActiveTab(tab.id)}
-            className={`min-h-[44px] flex items-center gap-1.5 px-4 sm:px-5 rounded-t-xl font-bold transition-colors text-sm ${activeTab === tab.id ? "bg-white text-blue-900 shadow-sm" : "bg-blue-900/50 text-white hover:bg-blue-900/70"}`}
-          >
-            <tab.icon className="h-4 w-4" aria-hidden="true" />{tab.label}
-          </button>
-        ))}
-      </div>
+    <div>
+      <div className="bg-white border border-[#DCE4F2] rounded shadow-[0_8px_24px_rgba(15,27,61,0.08)]">
+        <div role="tablist" aria-label="ประเภทการค้นหา" className="flex max-w-[480px] border-b border-[#DCE4F2]">
+          {TABS.map((tab) => {
+            const on = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={on}
+                onClick={() => setActiveTab(tab.id)}
+                className={`flex-1 min-h-[48px] text-[15px] transition-colors ${on ? "font-semibold text-[#0F1B3D] shadow-[inset_0_-2px_0_#1E3A8A]" : "font-medium text-[#4A5878] hover:text-[#0F1B3D]"}`}
+              >
+                {tab.label}
+              </button>
+            );
+          })}
+        </div>
 
-      <form
-        className="bg-white rounded-2xl sm:rounded-[1.5rem] shadow-2xl p-2.5 sm:p-3 border border-slate-100 relative z-10"
-        onSubmit={(event) => { event.preventDefault(); handleSearch(); }}
-      >
-        <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center">
-          <div className="col-span-2 sm:flex-1 min-w-0 relative">
-            <label htmlFor="home-search-location" className="sr-only">ค้นหาทำเลหรือชื่อโครงการ</label>
-            <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 pointer-events-none" aria-hidden="true" />
+        <form
+          className="p-4 sm:p-5 flex flex-wrap gap-3"
+          onSubmit={(event) => { event.preventDefault(); handleSearch(); }}
+        >
+          <div className="flex-[2_1_280px] flex items-center gap-2.5 min-h-[52px] px-3.5 rounded border border-[#DCE4F2] bg-[#F2F6FF] focus-within:border-blue-900">
+            <MapPin className="h-[18px] w-[18px] text-[#4A5878] shrink-0" aria-hidden="true" />
+            <label htmlFor="home-search-location" className="sr-only">ค้นหาทำเล โครงการ หรือรหัสทรัพย์</label>
             <input
               id="home-search-location"
               type="search"
               value={searchQuery}
               onChange={(event) => setSearchQuery(event.target.value)}
               placeholder="ทำเล, โครงการ หรือรหัสทรัพย์"
-              className="w-full min-h-[48px] pl-10 pr-3 py-3 rounded-xl bg-slate-50 border-2 border-transparent focus:border-blue-200 focus:bg-white focus:outline-none transition-all text-base sm:text-sm font-medium"
+              className="flex-1 min-w-0 bg-transparent border-0 outline-none text-base text-[#0F1B3D] placeholder:text-[#5A6A8C]"
             />
           </div>
 
-          <label htmlFor="home-property-type" className="sr-only">ประเภททรัพย์</label>
-          <select
-            id="home-property-type"
-            value={propertyType}
-            onChange={(event) => setPropertyType(event.target.value)}
-            className="min-w-0 sm:w-36 min-h-[48px] px-3 rounded-xl bg-slate-50 border-2 border-transparent text-sm font-medium text-slate-700 focus:border-blue-200 focus:outline-none"
-          >
-            <option value="">ทุกประเภท</option>
-            {PROPERTY_TYPES.map((type) => <option key={type.id} value={type.id}>{type.label}</option>)}
-          </select>
+          <div className="flex-[1_1_160px]">
+            <label htmlFor="home-property-type" className="sr-only">ประเภททรัพย์</label>
+            <select id="home-property-type" value={propertyType} onChange={(event) => setPropertyType(event.target.value)} className={fieldClass}>
+              <option value="">ทุกประเภท</option>
+              {PROPERTY_TYPES.map((type) => <option key={type.id} value={type.id}>{type.label}</option>)}
+            </select>
+          </div>
 
-          <label htmlFor="home-price-range" className="sr-only">ช่วงราคา</label>
-          <select
-            id="home-price-range"
-            value={`${priceRange.min}-${priceRange.max}`}
-            onChange={(event) => {
-              const selected = PRICE_RANGES.find((range) => `${range.min}-${range.max}` === event.target.value);
-              if (selected) setPriceRange(selected);
-            }}
-            className="min-w-0 sm:w-36 min-h-[48px] px-3 rounded-xl bg-slate-50 border-2 border-transparent text-sm font-medium text-slate-700 focus:border-blue-200 focus:outline-none"
-          >
-            {PRICE_RANGES.map((range) => <option key={range.label} value={`${range.min}-${range.max}`}>{range.label}</option>)}
-          </select>
-
-          <button type="submit" className="col-span-2 sm:col-span-1 min-h-[48px] flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-blue-900 text-white font-bold hover:bg-blue-800 transition-colors shadow-sm text-sm">
-            <Search className="h-4 w-4" aria-hidden="true" />ค้นหา
-          </button>
-        </div>
-      </form>
-
-      <div className="mt-2 px-1" aria-label="ค้นหายอดนิยม">
-        <div className="flex flex-nowrap sm:flex-wrap gap-2 justify-start sm:justify-center overflow-x-auto pb-1">
-          {QUICK_LOCATIONS.slice(0, 6).map((item) => (
-            <button
-              key={item.value}
-              type="button"
-              onClick={() => handleQuickSearch(item.value)}
-              className="shrink-0 min-h-[44px] px-4 rounded-full bg-white/15 backdrop-blur-sm border border-white/30 text-white text-xs font-medium hover:bg-white/30 transition-colors"
+          <div className="flex-[1_1_160px]">
+            <label htmlFor="home-price-range" className="sr-only">ช่วงราคา</label>
+            <select
+              id="home-price-range"
+              value={`${priceRange.min}-${priceRange.max}`}
+              onChange={(event) => {
+                const selected = PRICE_RANGES.find((range) => `${range.min}-${range.max}` === event.target.value);
+                if (selected) setPriceRange(selected);
+              }}
+              className={fieldClass}
             >
-              {item.label}
-            </button>
-          ))}
-        </div>
+              {PRICE_RANGES.map((range) => <option key={range.label} value={`${range.min}-${range.max}`}>{range.label}</option>)}
+            </select>
+          </div>
+
+          <button type="submit" className="flex-[1_1_140px] min-h-[52px] px-6 flex items-center justify-center gap-2 rounded bg-blue-900 text-white text-base font-semibold hover:bg-blue-800 transition-colors">
+            <Search className="h-[18px] w-[18px]" aria-hidden="true" />ค้นหา
+          </button>
+        </form>
+      </div>
+
+      <div className="mt-4 flex flex-wrap gap-2" aria-label="ค้นหายอดนิยม">
+        {QUICK_LOCATIONS.map((item) => (
+          <button
+            key={item.value}
+            type="button"
+            onClick={() => handleQuickSearch(item.value)}
+            className="min-h-[36px] px-3.5 inline-flex items-center rounded-full border border-[#DCE4F2] bg-white text-sm text-[#0F1B3D] hover:border-blue-900 hover:text-blue-900 transition-colors"
+          >
+            {item.label}
+          </button>
+        ))}
       </div>
     </div>
   );

@@ -6,7 +6,11 @@ import { SITE_DESCRIPTION, SITE_NAME, SITE_URL, absoluteUrl } from "@/lib/site";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import JsonLd from "@/components/JsonLd";
+import { GoogleAnalytics } from "@next/third-parties/google";
 import "./globals.css";
+
+// Google Analytics 4 (ค่า Measurement ID เป็นข้อมูลสาธารณะ เปลี่ยนได้ด้วย NEXT_PUBLIC_GA_ID)
+const GA_ID = process.env.NEXT_PUBLIC_GA_ID?.trim() || "G-HZ5JQ0MTXH";
 
 const prompt = Prompt({
   weight: ["300", "400", "500", "600", "700"],
@@ -83,6 +87,7 @@ export default function RootLayout({
           <Footer />
         </FirebaseProvider>
       </body>
+      <GoogleAnalytics gaId={GA_ID} />
     </html>
   );
 }

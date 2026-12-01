@@ -12,9 +12,15 @@ function isRentalListing(isRentalOrListingType?: boolean | string): boolean {
     (typeof isRentalOrListingType === 'string' && isRentalOrListingType.toLowerCase() === 'rent');
 }
 
-/** ตัดทศนิยมตำแหน่งเดียวแบบไม่ปัดขึ้น (1,999,999 → 1.9) */
-function truncateOneDecimal(value: number): string {
-  return (Math.floor(value * 10) / 10).toFixed(1);
+/**
+ * ตัดทศนิยมตำแหน่งเดียวแบบไม่ปัดขึ้น แล้วปิดหลักที่เหลือ (1,999,999 → 1.9xx)
+ * ถ้าทศนิยมตำแหน่งแรกเป็น 0 ให้ปิดทั้งหมด (1,050,000 → 1.xxx ไม่ใช่ 1.0xx)
+ */
+function maskOneDecimal(value: number): string {
+  const tenths = Math.floor(value * 10);
+  const whole = Math.floor(tenths / 10);
+  const digit = tenths % 10;
+  return digit === 0 ? `${whole}.xxx` : `${whole}.${digit}xx`;
 }
 
 interface MaskedMagnitude {
@@ -26,6 +32,7 @@ interface MaskedMagnitude {
  * ปิดหลักท้ายของจำนวนเงินโดยคงหลักนำไว้
  * 2,200,000 → { value: "2.2xx", unit: "ล้าน" }
  * 1,999,999 → { value: "1.9xx", unit: "ล้าน" }
+ * 1,050,000 → { value: "1.xxx", unit: "ล้าน" }
  * 12,500,000 → { value: "12.xxx", unit: "ล้าน" }
  * 850,000 → { value: "8.5xx", unit: "แสน" }
  * 15,000 → { value: "1.5xx", unit: "หมื่น" }
@@ -35,10 +42,10 @@ function maskedMagnitude(amount: number): MaskedMagnitude {
   if (amount >= 1_000_000) {
     const millions = amount / 1_000_000;
     if (millions >= 10) return { value: `${Math.floor(millions)}.xxx`, unit: 'ล้าน' };
-    return { value: `${truncateOneDecimal(millions)}xx`, unit: 'ล้าน' };
+    return { value: maskOneDecimal(millions), unit: 'ล้าน' };
   }
-  if (amount >= 100_000) return { value: `${truncateOneDecimal(amount / 100_000)}xx`, unit: 'แสน' };
-  if (amount >= 10_000) return { value: `${truncateOneDecimal(amount / 10_000)}xx`, unit: 'หมื่น' };
+  if (amount >= 100_000) return { value: maskOneDecimal(amount / 100_000), unit: 'แสน' };
+  if (amount >= 10_000) return { value: maskOneDecimal(amount / 10_000), unit: 'หมื่น' };
   if (amount >= 1_000) return { value: `${Math.floor(amount / 1_000)}.xxx`, unit: 'พัน' };
   if (amount >= 100) return { value: `${Math.floor(amount / 100)}xx`, unit: 'บาท' };
   return { value: 'xxx', unit: 'บาท' };

@@ -1,6 +1,9 @@
 # SPS Property (Next.js)
 
-Property listing website for the SPS Property team, built with Next.js (App Router) and Firebase.
+Property listing website for the SPS Property team in Chonburi, Thailand, built with Next.js (App Router) and Firebase.
+
+**Live site:** https://sps-property-nextjs.vercel.app
+
 Related repos: [`sps-property-project`](https://github.com/kittisakjitmon-tech/sps-property-project) (React + Vite version with the admin back office).
 
 ## Pages

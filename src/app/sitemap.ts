@@ -55,7 +55,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }
 
   try {
-    const blogs = await getBlogsOnce(100);
+    const blogs = await getBlogsOnce();
     blogPages = blogs
       .filter((blog) => blog.id)
       .map((blog) => ({

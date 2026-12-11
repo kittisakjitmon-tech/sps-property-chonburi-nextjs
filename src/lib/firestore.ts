@@ -272,15 +272,16 @@ export async function getFeaturedProperties(limitCount = 4): Promise<Property[]>
 
 // ─── Blogs ─────────────────────────────────────────────────────────────────
 
-export async function getBlogsOnce(limitCount = 10): Promise<Blog[]> {
+/** Published blogs, newest first. Omit `limitCount` to fetch all of them. */
+export async function getBlogsOnce(limitCount?: number): Promise<Blog[]> {
   try {
     const blogsRef = collection(db, "blogs");
-    const q = query(
-      blogsRef,
+    const constraints = [
       where("published", "==", true),
       orderBy("createdAt", "desc"),
-      limit(limitCount)
-    );
+      ...(limitCount ? [limit(limitCount)] : []),
+    ];
+    const q = query(blogsRef, ...constraints);
     const snapshot = await getDocs(q);
     return snapshot.docs.map((doc) =>
       serializeProperty({

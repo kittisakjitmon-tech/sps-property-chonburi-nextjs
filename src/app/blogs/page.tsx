@@ -19,7 +19,7 @@ export default async function BlogsPage() {
   let loading = true;
 
   try {
-    blogs = await getBlogsOnce(20);
+    blogs = await getBlogsOnce();
   } catch (error) {
     console.error('Error fetching blogs:', error);
     blogs = [];

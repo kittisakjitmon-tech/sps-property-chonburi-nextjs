@@ -1,10 +1,16 @@
 import { MetadataRoute } from 'next';
 import { getPropertiesOnce, getBlogsOnce } from '@/lib/firestore';
+import { areaListings, areaPath, indexedAreaPages } from '@/lib/areaPages';
+import { toListingCards } from '@/lib/propertyCardPayload';
+import { propertyCreatedTime } from '@/lib/propertySearch';
 import { getPropertyPath } from '@/lib/propertySlug';
 import { getBlogPath } from '@/lib/blogSlug';
 import { SITE_URL, absoluteUrl } from '@/lib/site';
 
-function toDate(value: unknown): Date {
+// ทรัพย์และบทความใหม่เข้า sitemap เองภายใน 1 ชั่วโมง ไม่ต้องรอ deploy
+export const revalidate = 3600;
+
+function toDate(value: unknown): Date | undefined {
   if (value instanceof Date && !Number.isNaN(value.getTime())) return value;
   if (typeof value === 'object' && value !== null && 'toDate' in value && typeof value.toDate === 'function') {
     const date = value.toDate();
@@ -14,7 +20,7 @@ function toDate(value: unknown): Date {
     const date = new Date(value);
     if (!Number.isNaN(date.getTime())) return date;
   }
-  return new Date();
+  return undefined;
 }
 
 // Next.js currently writes image URLs without escaping XML entities.
@@ -24,50 +30,39 @@ function sitemapImages(images: (string | undefined)[]): string[] {
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const [allProperties, blogs] = await Promise.all([getPropertiesOnce(true, true), getBlogsOnce()]);
+  // โยน error ให้ Next.js ใช้ sitemap ชุดล่าสุดต่อไป ดีกว่าส่งชุดที่ไม่มีทรัพย์ให้ Google
+  if (allProperties.length === 0 || blogs.length === 0) throw new Error('Sitemap data is unavailable');
+
+  const properties = allProperties.filter((property) => property.id && property.status === 'available');
+  const cards = toListingCards(properties);
+  const newest = (items: Parameters<typeof propertyCreatedTime>[0][]) =>
+    toDate(Math.max(0, ...items.map(propertyCreatedTime)) || undefined);
+  const latestListing = newest(properties);
+
   const staticPages: MetadataRoute.Sitemap = [
-    { url: SITE_URL, lastModified: new Date(), changeFrequency: 'daily', priority: 1 },
-    { url: absoluteUrl('/properties'), lastModified: new Date(), changeFrequency: 'daily', priority: 0.9 },
-    { url: absoluteUrl('/blogs'), lastModified: new Date(), changeFrequency: 'weekly', priority: 0.8 },
-    { url: absoluteUrl('/portfolio'), lastModified: new Date(), changeFrequency: 'monthly', priority: 0.7 },
-    { url: absoluteUrl('/post'), lastModified: new Date(), changeFrequency: 'monthly', priority: 0.7 },
-    { url: absoluteUrl('/contact'), lastModified: new Date(), changeFrequency: 'monthly', priority: 0.6 },
-    { url: absoluteUrl('/loan-services'), lastModified: new Date(), changeFrequency: 'monthly', priority: 0.6 },
-    { url: absoluteUrl('/privacy'), lastModified: new Date(), changeFrequency: 'yearly', priority: 0.3 },
-    { url: absoluteUrl('/data-deletion'), lastModified: new Date(), changeFrequency: 'yearly', priority: 0.3 },
+    { url: SITE_URL, lastModified: latestListing },
+    { url: absoluteUrl('/properties'), lastModified: latestListing },
+    { url: absoluteUrl('/blogs'), lastModified: toDate(blogs[0].createdAt) },
+    ...['/loan-services', '/post', '/portfolio', '/contact', '/privacy', '/data-deletion'].map((path) => ({ url: absoluteUrl(path) })),
   ];
 
-  let propertyPages: MetadataRoute.Sitemap = [];
-  let blogPages: MetadataRoute.Sitemap = [];
+  const areaPages = indexedAreaPages(cards).map(({ area, category }) => ({
+    url: absoluteUrl(areaPath(area, category)),
+    lastModified: newest(areaListings(cards, area, category)),
+  }));
 
-  try {
-    const properties = await getPropertiesOnce(false);
-    propertyPages = properties
-      .filter((property) => property.id)
-      .map((property) => ({
-        url: absoluteUrl(getPropertyPath(property)),
-        lastModified: toDate(property.updatedAt || property.createdAt),
-        changeFrequency: 'weekly' as const,
-        priority: 0.7,
-        images: sitemapImages([property.coverImageUrl, ...(property.images || [])]),
-      }));
-  } catch (error) {
-    console.error('Error fetching properties for sitemap:', error);
-  }
+  const propertyPages = properties.map((property) => ({
+    url: absoluteUrl(getPropertyPath(property)),
+    lastModified: toDate(property.updatedAt || property.createdAt),
+    images: sitemapImages([property.coverImageUrl, ...(property.images || [])]),
+  }));
 
-  try {
-    const blogs = await getBlogsOnce();
-    blogPages = blogs
-      .filter((blog) => blog.id)
-      .map((blog) => ({
-        url: absoluteUrl(getBlogPath(blog)),
-        lastModified: toDate(blog.updatedAt || blog.createdAt),
-        changeFrequency: 'monthly' as const,
-        priority: 0.6,
-        images: sitemapImages(blog.images || []),
-      }));
-  } catch (error) {
-    console.error('Error fetching blogs for sitemap:', error);
-  }
+  const blogPages = blogs.filter((blog) => blog.id).map((blog) => ({
+    url: absoluteUrl(getBlogPath(blog)),
+    lastModified: toDate(blog.updatedAt || blog.createdAt),
+    images: sitemapImages(blog.images || []),
+  }));
 
-  return [...staticPages, ...propertyPages, ...blogPages];
+  return [...staticPages, ...areaPages, ...propertyPages, ...blogPages];
 }

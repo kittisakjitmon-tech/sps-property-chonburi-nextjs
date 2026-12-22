@@ -6,10 +6,15 @@ import { getLocationString, getPropertyById, recordPropertyView } from '@/lib/fi
 export const dynamic = 'force-dynamic';
 import { extractIdFromSlug, getPropertyPath } from '@/lib/propertySlug';
 import { withResolvedMapUrl } from '@/lib/propertyMapServer';
-import { getPropertyLabel } from '@/constants/propertyTypes';
+import { getPropertyLabel, groupOfType } from '@/constants/propertyTypes';
 import { formatMaskedPrice } from '@/lib/priceFormat';
 import { SITE_URL, absoluteUrl } from '@/lib/site';
+import { mainAreaOf } from '@/lib/areas';
+import { areaPath, getAreaCategory, relatedListings } from '@/lib/areaPages';
+import { getListingCards } from '@/lib/listingData';
+import Breadcrumbs from '@/components/Breadcrumbs';
 import JsonLd from '@/components/JsonLd';
+import RelatedProperties from '@/components/RelatedProperties';
 import PropertyDetailClient from './PropertyDetailClient';
 
 interface PropertyDetailPageProps {
@@ -120,22 +125,32 @@ export default async function PropertyDetailPage({ params }: PropertyDetailPageP
           addressCountry: 'TH',
         },
       },
-      // ราคาจริงไม่ถูกส่งออกใน structured data เพื่อไม่ให้ค้นหาเจอจากภายนอก
-      {
-        '@type': 'BreadcrumbList',
-        itemListElement: [
-          { '@type': 'ListItem', position: 1, name: 'หน้าแรก', item: absoluteUrl('/') },
-          { '@type': 'ListItem', position: 2, name: 'อสังหาริมทรัพย์', item: absoluteUrl('/properties') },
-          { '@type': 'ListItem', position: 3, name: title, item: absoluteUrl(canonicalPath) },
-        ],
-      },
     ],
   };
 
+  const area = mainAreaOf(property);
+  const group = groupOfType(property.type || property.propertyType || '');
+  const category = group && getAreaCategory(group.id);
+  const [propertyWithMap, cards] = await Promise.all([
+    withResolvedMapUrl(property),
+    getListingCards().catch(() => []),
+  ]);
+
   return (
-    <>
+    <div className="bg-white pb-20 text-ink md:pb-0">
       <JsonLd data={structuredData} />
-      <PropertyDetailClient property={await withResolvedMapUrl(property)} />
-    </>
+      <div className="mx-auto max-w-[1240px] px-5 pt-4 sm:px-8 sm:pt-6">
+        <div className="mb-4">
+          <Breadcrumbs items={[
+            { name: 'ทรัพย์ทั้งหมด', href: '/properties' },
+            ...(area ? [{ name: area.name, href: areaPath(area) }] : []),
+            ...(area && category ? [{ name: category.label, href: areaPath(area, category) }] : []),
+            { name: title, href: canonicalPath },
+          ]} />
+        </div>
+        <PropertyDetailClient property={propertyWithMap} />
+      </div>
+      <RelatedProperties listings={relatedListings(cards, property.id)} />
+    </div>
   );
 }

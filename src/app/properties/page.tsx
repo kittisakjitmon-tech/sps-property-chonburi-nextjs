@@ -1,97 +1,86 @@
-import { Suspense } from 'react';
 import type { Metadata } from 'next';
+import { notFound } from 'next/navigation';
+import AreaLinks from '@/components/AreaLinks';
+import JsonLd from '@/components/JsonLd';
+import { getListingCards } from '@/lib/listingData';
+import { LISTINGS_PER_PAGE, filterListings } from '@/lib/propertySearch';
+import { getPropertyPath } from '@/lib/propertySlug';
+import { getPropertySearchIntent } from '@/lib/searchIntent';
+import { absoluteUrl } from '@/lib/site';
+import PropertiesClient from './PropertiesClient';
 
 export const dynamic = 'force-dynamic';
-import { getPropertiesForListing, type Property } from '@/lib/firestore';
-import { toPropertyCardPayload } from '@/lib/propertyCardPayload';
-import { filterPropertiesForSeo, getPropertySearchIntent } from '@/lib/searchIntent';
-import { getPropertyPath } from '@/lib/propertySlug';
-import { absoluteUrl } from '@/lib/site';
-import JsonLd from '@/components/JsonLd';
-import PropertiesClient from './PropertiesClient';
+
+/** หน้าที่กรองแล้วเหลือน้อยกว่านี้ ไม่ให้ Google เก็บ */
+const MIN_FILTERED_INDEX = 3;
 
 type PageSearchParams = Promise<Record<string, string | string[] | undefined>>;
 
 function toUrlSearchParams(searchParams: Record<string, string | string[] | undefined>) {
   const params = new URLSearchParams();
   Object.entries(searchParams).forEach(([key, value]) => {
-    if (Array.isArray(value)) value.forEach((item) => params.append(key, item));
-    else if (value) params.set(key, value);
+    const single = Array.isArray(value) ? value[0] : value;
+    if (single) params.set(key, single);
   });
   return params;
 }
 
+async function search(searchParams: PageSearchParams) {
+  const params = toUrlSearchParams(await searchParams);
+  const intent = getPropertySearchIntent(params);
+  const cards = await getListingCards().catch((error) => {
+    console.error('Error fetching properties:', error);
+    return null;
+  });
+  return { params, intent, cards, matched: cards ? filterListings(cards, intent.filters) : [] };
+}
+
 export async function generateMetadata({ searchParams }: { searchParams: PageSearchParams }): Promise<Metadata> {
-  const intent = getPropertySearchIntent(toUrlSearchParams(await searchParams));
+  const { intent, cards, matched } = await search(searchParams);
+  const index = intent.indexable && (!cards || matched.length >= MIN_FILTERED_INDEX);
   return {
     title: intent.title,
     description: intent.description,
     alternates: { canonical: intent.canonicalPath },
-    robots: { index: intent.indexable, follow: true },
-    openGraph: {
-      title: intent.title,
-      description: intent.description,
-      url: intent.canonicalPath,
-      type: 'website',
-    },
+    robots: { index, follow: true },
+    openGraph: { title: intent.title, description: intent.description, url: intent.canonicalPath, type: 'website' },
     twitter: { title: intent.title, description: intent.description },
   };
 }
 
 export default async function PropertiesPage({ searchParams }: { searchParams: PageSearchParams }) {
-  const intent = getPropertySearchIntent(toUrlSearchParams(await searchParams));
-  let properties: Property[] = [];
-  let loading = true;
+  const { params, intent, cards, matched } = await search(searchParams);
+  const { page } = intent.filters;
+  if (cards && page > 1 && page > Math.ceil(matched.length / LISTINGS_PER_PAGE)) notFound();
 
-  try {
-    properties = await getPropertiesForListing();
-    loading = false;
-  } catch (error) {
-    console.error('Error fetching properties:', error);
-    properties = [];
-  }
-
-  const filteredProperties = filterPropertiesForSeo(properties, intent.filters);
+  const start = (page - 1) * LISTINGS_PER_PAGE;
+  const items = matched.slice(start, start + LISTINGS_PER_PAGE);
   const pageUrl = absoluteUrl(intent.canonicalPath);
-  const structuredData = [
-    {
-      '@context': 'https://schema.org',
-      '@type': 'SearchResultsPage',
-      '@id': `${pageUrl}#search`,
-      url: pageUrl,
-      name: intent.title,
-      description: intent.description,
-      inLanguage: 'th',
-      mainEntity: { '@id': `${pageUrl}#list` },
-    },
-    {
-      '@context': 'https://schema.org',
-      '@type': 'ItemList',
-      '@id': `${pageUrl}#list`,
-      numberOfItems: filteredProperties.length,
-      itemListElement: filteredProperties.slice(0, 24).map((property, index) => ({
-        '@type': 'ListItem',
-        position: index + 1,
-        url: absoluteUrl(getPropertyPath(property)),
-        name: property.title || 'อสังหาริมทรัพย์',
-        image: property.coverImageUrl || property.images?.[0],
-      })),
-    },
-  ];
 
   return (
     <>
-      {intent.indexable && <JsonLd data={structuredData} />}
-      <Suspense fallback={
-        <div className="min-h-screen bg-slate-50 flex items-center justify-center">
-          <div className="text-center">
-            <div className="w-12 h-12 border-4 border-blue-900 border-t-transparent rounded-full animate-spin mx-auto mb-4" />
-            <p className="text-slate-500">กำลังโหลด...</p>
-          </div>
-        </div>
-      }>
-        <PropertiesClient initialProperties={properties.map(toPropertyCardPayload)} loading={loading} />
-      </Suspense>
+      {intent.indexable && items.length > 0 && (
+        <JsonLd data={{
+          '@context': 'https://schema.org',
+          '@type': 'CollectionPage',
+          url: pageUrl,
+          name: intent.title,
+          description: intent.description,
+          inLanguage: 'th',
+          mainEntity: {
+            '@type': 'ItemList',
+            numberOfItems: matched.length,
+            itemListElement: items.map((property, index) => ({
+              '@type': 'ListItem',
+              position: start + index + 1,
+              url: absoluteUrl(getPropertyPath(property)),
+              name: property.title || 'อสังหาริมทรัพย์',
+            })),
+          },
+        }} />
+      )}
+      <PropertiesClient initialItems={items} initialTotal={cards ? matched.length : null} initialQuery={params.toString()} />
+      {cards && <AreaLinks cards={cards} />}
     </>
   );
 }

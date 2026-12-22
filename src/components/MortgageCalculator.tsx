@@ -1,192 +1,44 @@
 'use client';
 
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { maskDigits } from '@/lib/priceFormat';
 
-interface MortgageCalculatorProps {
-  price: number;
-  directInstallment?: boolean;
-}
+const FIELD = 'min-h-12 w-full rounded border border-hairline bg-white px-3 text-base text-ink focus:border-blue-900 focus:outline-none';
 
-export default function MortgageCalculator({ price, directInstallment = false }: MortgageCalculatorProps) {
-  const [loanType, setLoanType] = useState<'bank' | 'direct'>(directInstallment ? 'direct' : 'bank');
-  const [downPercent, setDownPercent] = useState(20);
-  const [years, setYears] = useState(20);
-  const [bankInterestRate, setBankInterestRate] = useState(3.5);
-  const [directInterestRate, setDirectInterestRate] = useState(2.5);
+/** ค่างวดโดยประมาณ ราคาบ้านเป็นตัวเลขปิด ผลลัพธ์จึงแสดงแบบปิดตัวเลขเหมือนกัน */
+export default function MortgageCalculator({ price }: { price: number }) {
+  const id = useId();
+  const [downPercent, setDownPercent] = useState(10);
+  const [years, setYears] = useState(30);
+  const [interest, setInterest] = useState('3.5');
 
-  const down = Math.round((price * downPercent) / 100);
-  const loan = price - down;
-  const interestRate = loanType === 'direct' ? directInterestRate : bankInterestRate;
-  const monthlyRate = interestRate / 100 / 12;
-  const numPayments = years * 12;
-  
-  const monthlyPayment = monthlyRate === 0
-    ? loan / numPayments
-    : (loan * monthlyRate * Math.pow(1 + monthlyRate, numPayments)) /
-      (Math.pow(1 + monthlyRate, numPayments) - 1);
-
-  // Generate payment schedule table (12 months)
-  const paymentSchedule: Array<{
-    month: number;
-    payment: number;
-    principal: number;
-    interest: number;
-    balance: number;
-  }> = [];
-  
-  let remainingBalance = loan;
-  for (let i = 1; i <= Math.min(12, numPayments); i++) {
-    const interestPayment = remainingBalance * monthlyRate;
-    const principalPayment = monthlyPayment - interestPayment;
-    remainingBalance -= principalPayment;
-    paymentSchedule.push({
-      month: i,
-      payment: monthlyPayment,
-      principal: principalPayment,
-      interest: interestPayment,
-      balance: Math.max(0, remainingBalance),
-    });
-  }
+  const loan = price * (1 - downPercent / 100);
+  const rate = Math.max(0, Number(interest) || 0) / 100 / 12;
+  const months = years * 12;
+  const growth = (1 + rate) ** months;
+  const monthly = rate === 0 ? loan / months : (loan * rate * growth) / (growth - 1);
 
   return (
-    <div className="bg-white rounded-xl border border-slate-200 p-6 shadow-sm">
-      <h3 className="text-lg font-bold text-blue-900 mb-4">คำนวณสินเชื่อบ้าน</h3>
-      <div className="space-y-4">
-        {/* Loan Type Selection */}
-        <div>
-          <label className="block text-sm font-medium text-slate-700 mb-2">ประเภทสินเชื่อ</label>
-          <div className="grid grid-cols-2 gap-3">
-            <button
-              type="button"
-              onClick={() => setLoanType('bank')}
-              className={`px-4 py-3 rounded-xl border-2 transition ${
-                loanType === 'bank'
-                  ? 'border-blue-900 bg-blue-50 text-blue-900 font-semibold'
-                  : 'border-slate-200 bg-white text-slate-600 hover:border-blue-300'
-              }`}
-            >
-              กู้ธนาคาร
-            </button>
-            <button
-              type="button"
-              onClick={() => setLoanType('direct')}
-              className={`px-4 py-3 rounded-xl border-2 transition ${
-                loanType === 'direct'
-                  ? 'border-blue-900 bg-blue-50 text-blue-900 font-semibold'
-                  : 'border-slate-200 bg-white text-slate-600 hover:border-blue-300'
-              }`}
-            >
-              ผ่อนตรง
-            </button>
-          </div>
-        </div>
-
-        {/* Down Payment */}
-        <div>
-          <label className="block text-sm font-medium text-slate-700 mb-1">
-            เงินดาวน์ ({downPercent}%)
-          </label>
-          <input
-            type="range"
-            min="10"
-            max="50"
-            value={downPercent}
-            onChange={(e) => setDownPercent(Number(e.target.value))}
-            className="w-full h-2 bg-slate-200 rounded-xl appearance-none cursor-pointer accent-blue-900"
-          />
-          <span className="text-sm text-slate-600">
-            {downPercent}% ≈ {maskDigits(down)} บาท
-          </span>
-        </div>
-
-        {/* Loan Years */}
-        <div>
-          <label className="block text-sm font-medium text-slate-700 mb-1">ระยะเวลากู้ (ปี)</label>
-          <select
-            value={years}
-            onChange={(e) => setYears(Number(e.target.value))}
-            className="w-full px-3 py-2 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-900/20"
-          >
-            {[5, 10, 15, 20, 25, 30].map((y) => (
-              <option key={y} value={y}>
-                {y} ปี
-              </option>
-            ))}
+    <div className="grid gap-6 sm:grid-cols-[1fr_auto] sm:items-end sm:gap-10">
+      <div className="grid gap-4 sm:grid-cols-3">
+        <label className="block text-sm text-slate-ink" htmlFor={`${id}-down`}>เงินดาวน์
+          <select id={`${id}-down`} value={downPercent} onChange={(event) => setDownPercent(Number(event.target.value))} className={`${FIELD} mt-1.5`}>
+            {[0, 5, 10, 15, 20, 30, 40, 50].map((value) => <option key={value} value={value}>{value}%</option>)}
           </select>
-        </div>
-
-        {/* Interest Rate */}
-        <div>
-          <label className="block text-sm font-medium text-slate-700 mb-1">
-            อัตราดอกเบี้ย (% ต่อปี) — {loanType === 'direct' ? 'ผ่อนตรง' : 'กู้ธนาคาร'}
-          </label>
-          <input
-            type="number"
-            step="0.1"
-            min="0"
-            max="20"
-            value={loanType === 'direct' ? directInterestRate : bankInterestRate}
-            onChange={(e) => {
-              const val = Number(e.target.value);
-              if (loanType === 'direct') {
-                setDirectInterestRate(val);
-              } else {
-                setBankInterestRate(val);
-              }
-            }}
-            className="w-full px-3 py-2 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-900/20"
-          />
-        </div>
-
-        {/* Result */}
-        <div className="pt-4 border-t border-slate-200">
-          <p className="text-slate-600 text-sm mb-1">ค่างวดโดยประมาณ</p>
-          <p className="text-2xl font-bold text-amber-700">
-            {maskDigits(monthlyPayment)} บาท/เดือน
-          </p>
-          <p className="text-xs text-slate-500 mt-1">
-            รวมทั้งสิ้น ≈ {maskDigits(monthlyPayment * numPayments)} บาท ({years} ปี)
-          </p>
-        </div>
-
-        {/* Payment Schedule Table */}
-        <div className="pt-4 border-t border-slate-200">
-          <h4 className="text-sm font-semibold text-blue-900 mb-3">ตารางค่างวด 12 เดือนแรก</h4>
-          <div className="overflow-x-auto">
-            <table className="w-full text-xs">
-              <thead>
-                <tr className="bg-slate-50">
-                  <th className="px-2 py-2 text-left font-medium text-slate-700">เดือน</th>
-                  <th className="px-2 py-2 text-right font-medium text-slate-700">ค่างวด</th>
-                  <th className="px-2 py-2 text-right font-medium text-slate-700">เงินต้น</th>
-                  <th className="px-2 py-2 text-right font-medium text-slate-700">ดอกเบี้ย</th>
-                  <th className="px-2 py-2 text-right font-medium text-slate-700">คงเหลือ</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {paymentSchedule.map((row) => (
-                  <tr key={row.month} className="hover:bg-slate-50">
-                    <td className="px-2 py-2 text-slate-600">{row.month}</td>
-                    <td className="px-2 py-2 text-right font-medium text-blue-900">
-                      {maskDigits(row.payment)}
-                    </td>
-                    <td className="px-2 py-2 text-right text-slate-600">
-                      {maskDigits(row.principal)}
-                    </td>
-                    <td className="px-2 py-2 text-right text-amber-600">
-                      {maskDigits(row.interest)}
-                    </td>
-                    <td className="px-2 py-2 text-right text-slate-600">
-                      {maskDigits(row.balance)}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
+        </label>
+        <label className="block text-sm text-slate-ink" htmlFor={`${id}-years`}>ผ่อนนาน
+          <select id={`${id}-years`} value={years} onChange={(event) => setYears(Number(event.target.value))} className={`${FIELD} mt-1.5`}>
+            {[5, 10, 15, 20, 25, 30, 35, 40].map((value) => <option key={value} value={value}>{value} ปี</option>)}
+          </select>
+        </label>
+        <label className="block text-sm text-slate-ink" htmlFor={`${id}-rate`}>ดอกเบี้ยต่อปี (%)
+          <input id={`${id}-rate`} type="number" inputMode="decimal" min="0" max="20" step="0.1" value={interest} onChange={(event) => setInterest(event.target.value)} className={`${FIELD} mt-1.5`} />
+        </label>
       </div>
+      <p className="m-0" aria-live="polite">
+        <span className="block text-sm text-slate-ink">ผ่อนประมาณ</span>
+        <span className="whitespace-nowrap text-2xl font-semibold tabular-nums text-ink">{maskDigits(monthly)} บาท/เดือน</span>
+      </p>
     </div>
   );
 }

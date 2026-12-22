@@ -48,6 +48,17 @@ function toAmount(price: number | string | null | undefined): number | null {
   return amount;
 }
 
+/**
+ * ราคากลางของช่วงที่ปิดไว้ (2,250,000 → 2,500,000) สำหรับข้อมูลการ์ดที่ส่งไปเบราว์เซอร์
+ * แสดงผลและกรองตามช่วงล้านได้เหมือนเดิม โดยราคาจริงไม่ออกไปกับหน้าเว็บ
+ */
+export function bandedPrice(price: number | string | null | undefined): number | null {
+  const amount = toAmount(price);
+  if (amount == null) return null;
+  const unit = [1_000_000, 100_000, 10_000, 1_000, 100].find((size) => amount >= size);
+  return unit ? (Math.floor(amount / unit) + 0.5) * unit : 50;
+}
+
 /** แสดงช่วงราคาเฉพาะเมื่อปิดตัวเลขแล้วยังต่างกัน (กัน "1.xx – 1.xx ล้าน") */
 export function hasMaskedPriceRange(
   min: number | string | null | undefined,

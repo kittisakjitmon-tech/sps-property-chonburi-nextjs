@@ -1,637 +1,337 @@
 'use client';
 
-import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 import { usePathname, useSearchParams } from 'next/navigation';
 import dynamic from 'next/dynamic';
-import { Search, X, Map, Grid, List, ChevronDown } from 'lucide-react';
-import type { Property } from '@/lib/firestore';
-import { toPropertyCardPayload, type PropertyCardPayload } from '@/lib/propertyCardPayload';
-import { PROPERTY_TYPES } from '@/constants/propertyTypes';
-import { getPropertySearchIntent } from '@/lib/searchIntent';
-import { readPropertyPriceRange, propertyPriceOptions, mergePropertySearchParams, matchesPropertyText, isPropertyCodeQuery, matchesPropertyCode, matchesPropertyLocation, matchesPropertyType, matchesPropertyPrice, matchesPropertyBedrooms, propertyListingType, propertySubListingType, propertyCreatedTime } from '@/lib/propertySearch';
+import { List, Map as MapIcon, Search, SlidersHorizontal, X } from 'lucide-react';
+import Pagination from '@/components/Pagination';
+import ThaiText from '@/components/ThaiText';
 import PropertyCard from '@/components/PropertyCard';
-import Dropdown from '@/components/ui/Dropdown';
+import { PROPERTY_TYPE_OPTIONS, getPropertyLabel } from '@/constants/propertyTypes';
+import { AREAS } from '@/lib/areas';
+import type { PropertyCardPayload } from '@/lib/propertyCardPayload';
+import {
+  LISTINGS_PER_PAGE, filterListings, mergePropertySearchParams, propertyPriceOptions, readListingFilters,
+  type ListingFilterKey, type ListingFilters,
+} from '@/lib/propertySearch';
+import { getPropertySearchIntent } from '@/lib/searchIntent';
+import { track } from '@/lib/track';
 
 const PropertiesMap = dynamic(() => import('@/components/PropertiesMap'), {
   ssr: false,
-  loading: () => (
-    <div className="h-full bg-slate-100 rounded-xl flex items-center justify-center">
-      <p className="text-slate-500">กำลังโหลดแผนที่…</p>
-    </div>
-  ),
+  loading: () => <div className="flex h-full items-center justify-center bg-mist text-slate-ink">กำลังโหลดแผนที่…</div>,
 });
 
-const ITEMS_PER_PAGE = 24;
-const LOAD_MORE_INCREMENT = 12;
+type Option = { value: string; label: string };
+type Field = { key: ListingFilterKey; label: string; any: string; options: (filters: ListingFilters) => Option[] };
 
-const QUICK_LOCATIONS = [
-  { label: 'ชลบุรี', value: 'ชลบุรี' },
-  { label: 'พานทอง', value: 'พานทอง' },
-  { label: 'ศรีราชา', value: 'ศรีราชา' },
-  { label: 'บ้านบึง', value: 'บ้านบึง' },
+const withCurrent = (options: Option[], value: string) =>
+  value && !options.some((option) => option.value === value) ? [...options, { value, label: value }] : options;
+
+const QUICK_FIELDS: Field[] = [
+  { key: 'propertyType', label: 'ประเภท', any: 'ทุกประเภท', options: () => PROPERTY_TYPE_OPTIONS },
+  { key: 'location', label: 'ทำเล', any: 'ทุกทำเล', options: ({ location }) => withCurrent(AREAS.map(({ name }) => ({ value: name, label: name })), location) },
+  { key: 'priceRange', label: 'ราคา', any: 'ทุกราคา', options: ({ priceRange }) => propertyPriceOptions(priceRange) },
+  { key: 'bedrooms', label: 'ห้องนอน', any: 'กี่ห้องนอนก็ได้', options: () => ['1', '2', '3', '4'].map((n) => ({ value: n, label: `${n} ห้องนอนขึ้นไป` })) },
+];
+const MORE_FIELDS: Field[] = [
+  { key: 'listingType', label: 'ซื้อหรือเช่า', any: 'ทั้งซื้อและเช่า', options: () => [{ value: 'sale', label: 'ซื้อ' }, { value: 'rent', label: 'เช่า' }] },
+  { key: 'propertyCondition', label: 'สภาพ', any: 'มือหนึ่งและมือสอง', options: () => [{ value: 'มือ 1', label: 'มือหนึ่ง' }, { value: 'มือ 2', label: 'มือสอง' }] },
+  { key: 'subListingType', label: 'การผ่อน', any: 'ทุกแบบ', options: () => [{ value: 'installment_only', label: 'ผ่อนตรงกับเจ้าของ' }] },
+  { key: 'project', label: 'โครงการ', any: 'ทุกโครงการ', options: ({ project }) => withCurrent([{ value: 'NPA', label: 'ทรัพย์ NPA' }], project) },
+];
+const FIELDS = [...QUICK_FIELDS, ...MORE_FIELDS];
+
+const SORT_OPTIONS: Option[] = [
+  { value: 'latest', label: 'ใหม่ล่าสุด' },
+  { value: 'price-low', label: 'ราคาต่ำไปสูง' },
+  { value: 'price-high', label: 'ราคาสูงไปต่ำ' },
 ];
 
-interface PropertiesClientProps {
-  initialProperties: PropertyCardPayload[];
-  loading?: boolean;
+const selectClass = 'min-h-12 w-full cursor-pointer rounded border border-hairline bg-white px-3 text-[15px] text-ink focus:border-blue-900 focus:outline-none';
+
+/** ตัดค่าที่ไม่มีผลต่อรายการ เพื่อเทียบว่าผลจากเซิร์ฟเวอร์ยังตรงกับ URL ตอนนี้ */
+function resultKey(query: string) {
+  const params = new URLSearchParams(query);
+  params.delete('view');
+  params.sort();
+  return params.toString();
 }
 
-type ViewMode = 'both' | 'list' | 'map';
+function FilterSelect({ field, filters, onChange, showLabel }: {
+  field: Field;
+  filters: ListingFilters;
+  onChange: (key: ListingFilterKey, value: string) => void;
+  showLabel?: boolean;
+}) {
+  const value = filters[field.key];
+  return (
+    <label className="block min-w-0">
+      <span className={showLabel ? 'mb-1.5 block text-sm font-medium text-ink' : 'sr-only'}>{field.label}</span>
+      <select value={value} onChange={(event) => onChange(field.key, event.target.value)} className={`${selectClass} ${value ? 'border-blue-900 font-medium' : ''}`}>
+        <option value="">{field.any}</option>
+        {field.options(filters).map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+      </select>
+    </label>
+  );
+}
 
-const readViewMode = (value: string | null): ViewMode =>
-  value === 'list' || value === 'map' ? value : 'both';
+function CardsPlaceholder({ className }: { className: string }) {
+  return (
+    <div className={className} aria-hidden="true">
+      {Array.from({ length: 8 }, (_, index) => (
+        <div key={index}>
+          <div className="aspect-[4/3] animate-pulse rounded bg-mist" />
+          <div className="mt-4 h-5 w-1/2 animate-pulse rounded bg-mist" />
+          <div className="mt-2 h-4 w-3/4 animate-pulse rounded bg-mist" />
+        </div>
+      ))}
+    </div>
+  );
+}
 
-export default function PropertiesClient({ initialProperties, loading = false }: PropertiesClientProps) {
+interface PropertiesClientProps {
+  /** ทรัพย์ของหน้านี้ที่เซิร์ฟเวอร์กรองมาแล้ว แสดงได้ทันที */
+  initialItems: PropertyCardPayload[];
+  /** null = เซิร์ฟเวอร์อ่านข้อมูลไม่สำเร็จ */
+  initialTotal: number | null;
+  initialQuery: string;
+}
+
+/**
+ * URL เป็นที่เก็บตัวกรองที่เดียว: เปลี่ยนตัวกรอง = เปลี่ยน URL แล้วรายการตามเอง
+ * หน้าแรกแสดงจากเซิร์ฟเวอร์ทันที ส่วนทรัพย์ทั้งชุดโหลดตามหลังเพื่อให้กรองได้โดยไม่ต้องรอ
+ */
+export default function PropertiesClient({ initialItems, initialTotal, initialQuery }: PropertiesClientProps) {
   const searchParams = useSearchParams();
   const pathname = usePathname();
-  const lastUrlQueryRef = useRef(searchParams.get('q') || '');
-  const resultFilterKey = useMemo(() => {
-    const params = new URLSearchParams(searchParams.toString());
-    params.delete('view');
-    return params.toString();
-  }, [searchParams]);
+  const query = searchParams.toString();
+  const filters = useMemo(() => readListingFilters(new URLSearchParams(query)), [query]);
+  const heading = useMemo(() => getPropertySearchIntent(new URLSearchParams(query)).heading, [query]);
+  const showMap = searchParams.get('view') === 'map';
 
-  const [properties, setProperties] = useState<PropertyCardPayload[]>(initialProperties || []);
-  const [loadError, setLoadError] = useState('');
-  const [retry, setRetry] = useState(0);
-  const [isInitialLoad, setIsInitialLoad] = useState(loading);
-  const [searchQuery, setSearchQuery] = useState(searchParams.get('q') || '');
-  const [debouncedQuery, setDebouncedQuery] = useState(searchParams.get('q') || '');
-  const [viewMode, setViewMode] = useState<ViewMode>(readViewMode(searchParams.get('view')));
-  const [sortBy, setSortBy] = useState(searchParams.get('sort') || 'latest');
-  const [displayedCount, setDisplayedCount] = useState(ITEMS_PER_PAGE);
+  const [listings, setListings] = useState<PropertyCardPayload[] | null>(null);
+  const [loadError, setLoadError] = useState(false);
+  const loadingRef = useRef(false);
+  const resultsRef = useRef<HTMLDivElement>(null);
+  const filterDialogRef = useRef<HTMLDialogElement>(null);
 
-  const [propertyType, setPropertyType] = useState(searchParams.get('propertyType') || '');
-  const [location, setLocation] = useState(searchParams.get('location') || '');
-  const [priceRange, setPriceRange] = useState(readPropertyPriceRange(searchParams));
-  const [bedrooms, setBedrooms] = useState(searchParams.get('bedrooms') || '');
-  const [listingType, setListingType] = useState(searchParams.get('listingType') || '');
-  const [propertyCondition, setPropertyCondition] = useState(searchParams.get('propertyCondition') || '');
-  const [subListingType, setSubListingType] = useState(searchParams.get('subListingType') || '');
-  const [project, setProject] = useState(searchParams.get('project') || '');
-  const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
-  const [showMobileFilters, setShowMobileFilters] = useState(false);
+  const [searchText, setSearchText] = useState(filters.q);
+  const [seenQuery, setSeenQuery] = useState(filters.q);
+  if (filters.q !== seenQuery) {
+    // URL เปลี่ยนจากที่อื่น (ปุ่มย้อนกลับ, ล้างตัวกรอง) ให้ช่องค้นหาตามไปด้วย
+    setSeenQuery(filters.q);
+    if (filters.q !== searchText.trim()) setSearchText(filters.q);
+  }
 
-  const updateUrl = useCallback((updates: Record<string, string>) => {
-    // Read the latest URL so consecutive filter changes preserve each other.
-    const params = mergePropertySearchParams(window.location.search, updates);
-    const query = params.toString();
-    // Filtering is local. Avoid an asynchronous route response overwriting newer input.
-    if ('q' in updates) lastUrlQueryRef.current = updates.q;
-    window.history.replaceState(null, '', `${pathname}${query ? `?${query}` : ''}${window.location.hash}`);
+  const loadListings = useCallback(async () => {
+    if (loadingRef.current) return;
+    loadingRef.current = true;
+    try {
+      const response = await fetch('/api/listings');
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      setListings(await response.json());
+      setLoadError(false);
+    } catch (error) {
+      console.error('Error loading listings:', error);
+      setLoadError(true);
+    } finally {
+      loadingRef.current = false;
+    }
+  }, []);
+
+  const serverMatches = initialTotal !== null && resultKey(query) === resultKey(initialQuery);
+  const needsListings = !serverMatches || showMap;
+
+  useEffect(() => {
+    if (listings) return;
+    // ถ้ายังไม่ต้องใช้ทันที รอให้หน้าแสดงผลเสร็จก่อนค่อยโหลด
+    const timer = window.setTimeout(() => void loadListings(), needsListings ? 0 : 2500);
+    return () => window.clearTimeout(timer);
+  }, [listings, needsListings, loadListings]);
+
+  const setParams = useCallback((updates: Record<string, string>, history: 'push' | 'replace' = 'replace') => {
+    // เปลี่ยนตัวกรองเมื่อไร กลับไปหน้า 1 เสมอ เว้นแต่ระบุหน้ามาเอง
+    const params = mergePropertySearchParams(window.location.search, { page: '', ...updates });
+    const next = params.toString();
+    window.history[history === 'push' ? 'pushState' : 'replaceState'](null, '', `${pathname}${next ? `?${next}` : ''}`);
   }, [pathname]);
 
-  useEffect(() => {
-    const query = searchParams.get('q') || '';
-    if (query !== lastUrlQueryRef.current) {
-      setSearchQuery(query);
-      setDebouncedQuery(query);
-      lastUrlQueryRef.current = query;
-    }
-    setListingType(searchParams.get('listingType') || '');
-    setPropertyCondition(searchParams.get('propertyCondition') || '');
-    setSubListingType(searchParams.get('subListingType') || '');
-    setProject(searchParams.get('project') || '');
-    setLocation(searchParams.get('location') || '');
-    setPropertyType(searchParams.get('propertyType') || '');
-    setPriceRange(readPropertyPriceRange(searchParams));
-    setBedrooms(searchParams.get('bedrooms') || '');
-    setSortBy(searchParams.get('sort') || 'latest');
-    setViewMode(readViewMode(searchParams.get('view')));
-  }, [searchParams]);
+  const changeFilter = useCallback((key: ListingFilterKey, value: string) => {
+    const updates: Record<string, string> = { [key]: value };
+    if (key === 'subListingType' && value) updates.listingType = 'rent';
+    if (key === 'listingType' && value !== 'rent') updates.subListingType = '';
+    setParams(updates);
+    if (value) track('filter_listings', { filter_name: key, filter_value: value });
+  }, [setParams]);
 
   useEffect(() => {
-    setDisplayedCount(ITEMS_PER_PAGE);
-  }, [resultFilterKey]);
+    const text = searchText.trim();
+    if (text === filters.q) return;
+    const timer = window.setTimeout(() => {
+      setParams({ q: text });
+      if (text) track('search', { search_term: text });
+    }, 400);
+    return () => window.clearTimeout(timer);
+  }, [searchText, filters.q, setParams]);
 
-  // A successful empty catalogue is valid; only retry a failed initial load once.
-  useEffect(() => {
-    let cancelled = false;
-    setProperties(initialProperties);
-    setLoadError('');
-    if (!loading && retry === 0) {
-      setIsInitialLoad(false);
-      return;
-    }
-    const fetchProperties = async () => {
-      setIsInitialLoad(true);
-      setLoadError('');
-      try {
-        const { getPropertiesOnce } = await import('@/lib/firestore');
-        const props = await getPropertiesOnce(true, true);
-        if (!cancelled) setProperties(props.map(toPropertyCardPayload));
-      } catch (error) {
-        console.error('Error fetching properties:', error);
-        if (!cancelled) setLoadError('โหลดรายการทรัพย์ไม่สำเร็จ กรุณาลองใหม่');
-      } finally {
-        if (!cancelled) setIsInitialLoad(false);
-      }
-    };
-    fetchProperties();
-    return () => { cancelled = true; };
-  }, [initialProperties, loading, retry]);
-
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      const query = searchQuery.trim();
-      setDebouncedQuery(query);
-      if (query !== (new URLSearchParams(window.location.search).get('q') || '')) {
-        setDisplayedCount(ITEMS_PER_PAGE);
-        updateUrl({ q: query });
-      }
-    }, 500);
-    return () => clearTimeout(timer);
-  }, [searchQuery, updateUrl]);
-
-  // Filter properties
-  const filteredProperties = useMemo(() => {
-    // ค้นด้วยรหัสทรัพย์: แสดงทรัพย์ที่ตรงรหัสเสมอ ไม่ติดตัวกรองอื่น (เช่น แท็บ "ซื้อ" จากหน้าแรก)
-    if (isPropertyCodeQuery(debouncedQuery)) {
-      return properties.filter((p) => matchesPropertyCode(p, debouncedQuery));
-    }
-    return properties.filter((p) => {
-      if (!matchesPropertyText(p, debouncedQuery)) return false;
-      if (propertyType && !matchesPropertyType(p, propertyType)) return false;
-      if (location && !matchesPropertyLocation(p, location)) return false;
-      if (priceRange && !matchesPropertyPrice(p, priceRange)) return false;
-      if (bedrooms && !matchesPropertyBedrooms(p, parseInt(bedrooms))) return false;
-      if (listingType) {
-        const isRental = propertyListingType(p) === 'rent';
-        if (listingType === 'sale' && isRental) return false;
-        if (listingType === 'rent' && !isRental) return false;
-      }
-      if (propertyCondition) {
-        if ((p.propertyCondition || (p as Property & { propertySubStatus?: string }).propertySubStatus) !== propertyCondition) return false;
-      }
-      if (subListingType) {
-        if (propertySubListingType(p) !== subListingType) return false;
-      }
-      if (project) {
-        const propertyProject = (p as Property & { project?: string }).project;
-        if (propertyProject !== project) return false;
-      }
-      return true;
-    });
-  }, [properties, debouncedQuery, propertyType, location, priceRange, bedrooms, listingType, propertyCondition, subListingType, project]);
-
-  // Sort properties
-  const sortedProperties = useMemo(() => {
-    const sorted = [...filteredProperties];
-    switch (sortBy) {
-      case 'price-low':
-        return sorted.sort((a, b) => a.price - b.price);
-      case 'price-high':
-        return sorted.sort((a, b) => b.price - a.price);
-      case 'latest':
-      default:
-        return sorted.sort((a, b) => propertyCreatedTime(b) - propertyCreatedTime(a));
-    }
-  }, [filteredProperties, sortBy]);
-
-  // Properties with coordinates for map
-  const mapProperties = useMemo(() => {
-    return sortedProperties.filter(
-      (p) => typeof p.lat === 'number' && typeof p.lng === 'number' && 
-             Number.isFinite(p.lat) && Number.isFinite(p.lng) && Math.abs(p.lat) <= 90 && Math.abs(p.lng) <= 180
-    );
-  }, [sortedProperties]);
-
-  const paginatedProperties = useMemo(() => {
-    return sortedProperties.slice(0, displayedCount);
-  }, [sortedProperties, displayedCount]);
-
-  const hasMore = sortedProperties.length > displayedCount;
-  const showingFrom = sortedProperties.length > 0 ? 1 : 0;
-  const showingTo = Math.min(displayedCount, sortedProperties.length);
-
-  const handleLoadMore = () => {
-    setDisplayedCount(prev => prev + LOAD_MORE_INCREMENT);
-    window.scrollTo({ top: window.scrollY + 300, behavior: 'smooth' });
+  const clearAll = () => {
+    setSearchText('');
+    setParams({ q: '', ...Object.fromEntries(FIELDS.map(({ key }) => [key, ''])) });
   };
 
-  const changeFilter = (key: string, value: string, setter: (value: string) => void) => {
-    setter(value);
-    setDisplayedCount(ITEMS_PER_PAGE);
-    updateUrl(key === 'listingType' && value !== 'rent'
-      ? { [key]: value, subListingType: '' } : { [key]: value });
+  const matched = useMemo(() => (listings ? filterListings(listings, filters) : null), [listings, filters]);
+  const total = matched ? matched.length : serverMatches ? initialTotal : null;
+  const start = (filters.page - 1) * LISTINGS_PER_PAGE;
+  const items = matched ? matched.slice(start, start + LISTINGS_PER_PAGE) : serverMatches ? initialItems : null;
+  const totalPages = total ? Math.ceil(total / LISTINGS_PER_PAGE) : 1;
+
+  const activeFields = FIELDS.filter(({ key }) => filters[key]);
+  const labelOf = ({ key, options }: Field) =>
+    key === 'propertyType' ? getPropertyLabel(filters[key]) : options(filters).find(({ value }) => value === filters[key])?.label ?? filters[key];
+
+  const hrefForPage = (page: number) => {
+    const params = mergePropertySearchParams(query, { page: page > 1 ? String(page) : '' }).toString();
+    return `${pathname}${params ? `?${params}` : ''}`;
+  };
+  const goToPage = (event: MouseEvent<HTMLAnchorElement>, page: number) => {
+    if (!listings || event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
+    event.preventDefault();
+    setParams({ page: page > 1 ? String(page) : '' }, 'push');
+    resultsRef.current?.scrollIntoView();
+    resultsRef.current?.focus({ preventScroll: true });
   };
 
-  const clearAllFilters = () => {
-    lastUrlQueryRef.current = '';
-    setSearchQuery('');
-    setDebouncedQuery('');
-    setPropertyType('');
-    setLocation('');
-    setPriceRange('');
-    setBedrooms('');
-    setListingType('');
-    setPropertyCondition('');
-    setSubListingType('');
-    setProject('');
-    setDisplayedCount(ITEMS_PER_PAGE);
-    updateUrl({
-      q: '', propertyType: '', location: '', priceRange: '', bedrooms: '',
-      listingType: '', propertyCondition: '', subListingType: '', project: '',
-    });
-  };
-
-  const searchIntent = useMemo(
-    () => getPropertySearchIntent(new URLSearchParams(searchParams.toString())),
-    [searchParams]
-  );
-  const hasActiveFilters = debouncedQuery || propertyType || location || priceRange || bedrooms || listingType || propertyCondition || subListingType || project;
-
-  const handleQuickLocation = (loc: string) => {
-    changeFilter('location', location === loc ? '' : loc, setLocation);
-  };
-
-  const handleViewMode = (mode: ViewMode) => {
-    setViewMode(mode);
-    updateUrl({ view: mode === 'both' ? '' : mode });
-  };
-
-  const handleSort = (value: string) => {
-    setSortBy(value);
-    updateUrl({ sort: value === 'latest' ? '' : value });
-  };
+  const resultLabel = total === null ? 'กำลังค้นหา…' : `${total.toLocaleString('th-TH')} รายการ`;
+  const gridClass = `grid grid-cols-2 gap-x-4 gap-y-9 sm:gap-x-5 lg:gap-x-7 ${showMap ? '' : 'md:grid-cols-3 lg:grid-cols-4'}`;
 
   return (
-    <div className="min-h-screen bg-slate-50">
-      <div
-        className="relative h-[280px] sm:h-[300px] md:h-[320px] overflow-hidden"
-        style={{ backgroundImage: 'url(https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=1600&q=80)', backgroundSize: 'cover', backgroundPosition: 'center' }}
-      >
-        <div className="absolute inset-0 bg-gradient-to-b from-blue-900/80 via-blue-900/50 to-blue-900/80" />
-        <div className="relative h-full flex flex-col items-center justify-center px-4 py-4 max-w-5xl mx-auto">
-          <h1 className="text-2xl md:text-4xl font-bold text-white mb-1 text-center">{searchIntent.title}</h1>
-          <p className="text-blue-100 text-sm md:text-base mb-3 text-center" aria-live="polite">พบ {filteredProperties.length} รายการตามเงื่อนไขที่เลือก</p>
-          <div className="w-full max-w-2xl">
-            <div className="relative">
-              <label htmlFor="properties-search" className="sr-only">ค้นหาทำเลหรือชื่อโครงการ</label>
-              <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-400 pointer-events-none z-10" aria-hidden="true" />
-              <input
-                id="properties-search"
-                type="search"
-                value={searchQuery}
-                onChange={(event) => setSearchQuery(event.target.value)}
-                placeholder="ทำเล, โครงการ หรือรหัสทรัพย์"
-                className="[&::-webkit-search-cancel-button]:appearance-none w-full min-h-[52px] pl-12 pr-12 py-3 rounded-2xl border-2 border-white/50 bg-white text-slate-900 placeholder-slate-500 focus:outline-none focus:border-blue-300 transition-all text-base shadow-xl"
-              />
-              {searchQuery.length > 0 && (
-                <button type="button" onClick={() => setSearchQuery('')} aria-label="ล้างคำค้นหา" className="absolute right-1 top-1/2 -translate-y-1/2 w-11 h-11 flex items-center justify-center rounded-full hover:bg-slate-100 transition-colors">
-                  <X className="h-5 w-5 text-slate-500" aria-hidden="true" />
-                </button>
-              )}
-            </div>
-            <div className="flex flex-wrap justify-center gap-2 mt-2" aria-label="กรองตามทำเลยอดนิยม">
-              {QUICK_LOCATIONS.map((loc) => (
-                <button
-                  key={loc.value}
-                  type="button"
-                  aria-pressed={location === loc.value}
-                  onClick={() => handleQuickLocation(loc.value)}
-                  className={`min-h-[44px] px-4 rounded-full text-sm font-medium transition-all ${location === loc.value ? 'bg-white text-blue-900 shadow-lg' : 'bg-white/20 text-white hover:bg-white/40 border border-white/30'}`}
-                >
-                  {loc.label}
-                </button>
-              ))}
-            </div>
+    <div className="bg-white text-ink">
+      <div className="mx-auto max-w-[1240px] px-5 pb-5 pt-8 sm:px-8 sm:pt-12">
+        <h1 className="m-0 text-[clamp(26px,3.4vw,42px)] font-medium leading-[1.3] tracking-[-0.015em]"><ThaiText>{heading}</ThaiText></h1>
+      </div>
+
+      <div className="sticky top-[60px] z-30 border-b border-hairline bg-white">
+        <div className="mx-auto flex max-w-[1240px] gap-3 px-5 py-3 sm:px-8">
+          <div className="relative min-w-0 flex-1">
+            <label htmlFor="properties-search" className="sr-only">ค้นหาทำเล โครงการ หรือรหัสทรัพย์</label>
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-slate-ink" aria-hidden="true" />
+            <input
+              id="properties-search"
+              type="search"
+              enterKeyHint="search"
+              value={searchText}
+              onChange={(event) => setSearchText(event.target.value)}
+              placeholder="ทำเล โครงการ หรือรหัสทรัพย์"
+              className="min-h-12 w-full rounded border border-hairline bg-mist pl-11 pr-11 text-base text-ink placeholder:text-slate-ink focus:border-blue-900 focus:bg-white focus:outline-none [&::-webkit-search-cancel-button]:appearance-none"
+            />
+            {searchText && (
+              <button type="button" onClick={() => { setSearchText(''); setParams({ q: '' }); }} aria-label="ล้างคำค้นหา" className="absolute right-0.5 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded text-slate-ink hover:text-ink">
+                <X className="h-[18px] w-[18px]" aria-hidden="true" />
+              </button>
+            )}
           </div>
+          <div className="hidden flex-[2.2] grid-cols-4 gap-3 lg:grid">
+            {QUICK_FIELDS.map((field) => <FilterSelect key={field.key} field={field} filters={filters} onChange={changeFilter} />)}
+          </div>
+          <button type="button" onClick={() => filterDialogRef.current?.showModal()} className="inline-flex min-h-12 shrink-0 items-center gap-2 rounded border border-hairline px-4 text-[15px] font-medium text-ink hover:border-blue-900">
+            <SlidersHorizontal className="h-[18px] w-[18px]" aria-hidden="true" />
+            ตัวกรอง
+            {activeFields.length > 0 && <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-blue-900 px-1.5 text-[13px] text-white tabular-nums">{activeFields.length}</span>}
+          </button>
         </div>
       </div>
 
-      {/* ===== FILTER BAR ===== */}
-      <div className="bg-white border-b border-slate-200 sticky top-[60px] z-30">
-        <div className="max-w-7xl mx-auto px-4 py-2 sm:py-3">
-          <div className="flex sm:hidden items-center justify-between gap-2">
+      <div ref={resultsRef} tabIndex={-1} className="mx-auto max-w-[1240px] scroll-mt-[136px] px-5 pb-16 pt-6 outline-none sm:px-8 sm:pb-20">
+        <div className="mb-6 flex items-center justify-between gap-4">
+          <p className="m-0 text-[15px] text-slate-ink tabular-nums" role="status">{resultLabel}</p>
+          <div className="flex items-center gap-2">
+            <label className="block">
+              <span className="sr-only">จัดเรียง</span>
+              <select value={filters.sort} onChange={(event) => setParams({ sort: event.target.value === 'latest' ? '' : event.target.value })} className="min-h-11 cursor-pointer rounded border border-transparent bg-transparent px-2 text-[15px] font-medium text-ink hover:border-hairline">
+                {SORT_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+              </select>
+            </label>
             <button
               type="button"
-              onClick={() => setShowMobileFilters((open) => !open)}
-              aria-expanded={showMobileFilters}
-              aria-controls="property-filter-options"
-              className="min-h-[44px] flex items-center gap-2 rounded-xl px-3 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+              aria-pressed={showMap}
+              onClick={() => setParams({ view: showMap ? '' : 'map', page: filters.page > 1 ? String(filters.page) : '' })}
+              className="inline-flex min-h-11 items-center gap-2 rounded border border-hairline px-3.5 text-[15px] font-medium text-ink hover:border-blue-900"
             >
-              ตัวกรอง{hasActiveFilters ? <span className="w-2 h-2 rounded-full bg-blue-600" aria-label="มีตัวกรองที่เลือก" /> : null}
-              <ChevronDown className={`h-4 w-4 transition-transform ${showMobileFilters ? 'rotate-180' : ''}`} aria-hidden="true" />
+              {showMap ? <List className="h-[18px] w-[18px]" aria-hidden="true" /> : <MapIcon className="h-[18px] w-[18px]" aria-hidden="true" />}
+              {showMap ? 'รายการ' : 'แผนที่'}
             </button>
-            {hasActiveFilters && <button type="button" onClick={clearAllFilters} className="min-h-[44px] px-3 text-sm text-red-600">ล้างตัวกรอง</button>}
           </div>
-          <div id="property-filter-options" className={`${showMobileFilters ? 'grid' : 'hidden'} grid-cols-2 gap-2 pt-2 sm:pt-0 sm:flex sm:flex-wrap sm:items-center sm:gap-3`}>
-            {/* ประเภทอสังหาฯ */}
-            <Dropdown
-              options={PROPERTY_TYPES.map((pt) => ({ value: pt.id, label: pt.label }))}
-              value={propertyType}
-              onChange={(val) => changeFilter('propertyType', val, setPropertyType)}
-              placeholder="ประเภท"
-            />
+        </div>
 
-            {/* พื้นที่/ทำเล */}
-            <Dropdown
-              options={[
-                ...(location && !['ชลบุรี', 'พานทอง', 'บ้านบึง', 'ศรีราชา', 'ฉะเชิงเทรา', 'ระยอง'].includes(location) ? [{ value: location, label: location }] : []),
-                { value: 'ชลบุรี', label: 'ชลบุรี' },
-                { value: 'พานทอง', label: 'พานทอง' },
-                { value: 'บ้านบึง', label: 'บ้านบึง' },
-                { value: 'ศรีราชา', label: 'ศรีราชา' },
-                { value: 'ฉะเชิงเทรา', label: 'ฉะเชิงเทรา' },
-                { value: 'ระยอง', label: 'ระยอง' },
-              ]}
-              value={location}
-              onChange={(val) => changeFilter('location', val, setLocation)}
-              placeholder="ทำเล"
-            />
-
-            {/* ช่วงราคา */}
-            <Dropdown
-              options={propertyPriceOptions(priceRange)}
-              value={priceRange}
-              onChange={(val) => changeFilter('priceRange', val, setPriceRange)}
-              placeholder="ราคา"
-            />
-
-            {/* ห้องนอน */}
-            <Dropdown
-              options={[
-                { value: '1', label: '1 ห้องนอน+' },
-                { value: '2', label: '2 ห้องนอน+' },
-                { value: '3', label: '3 ห้องนอน+' },
-                { value: '4', label: '4 ห้องนอน+' },
-              ]}
-              value={bedrooms}
-              onChange={(val) => changeFilter('bedrooms', val, setBedrooms)}
-              placeholder="ห้องนอน"
-            />
-
-            <button
-              type="button"
-              onClick={() => setShowAdvancedFilters(!showAdvancedFilters)}
-              aria-expanded={showAdvancedFilters}
-              aria-controls="advanced-filter-options"
-              className={`col-span-2 sm:col-span-1 min-h-[44px] flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border text-sm font-medium transition-all ${showAdvancedFilters ? 'border-blue-200 bg-blue-50 text-blue-700' : 'border-slate-200 text-slate-600 hover:border-blue-200 hover:text-blue-700'}`}
-            >
-              เพิ่มเติม<ChevronDown className={`h-4 w-4 transition-transform ${showAdvancedFilters ? 'rotate-180' : ''}`} aria-hidden="true" />
-            </button>
-            <div className="hidden sm:block flex-1" />
-            <div className="hidden lg:flex items-center gap-1 bg-slate-100 rounded-xl p-1" role="group" aria-label="รูปแบบการแสดงผล">
-              <button type="button" onClick={() => handleViewMode('list')} aria-label="แสดงเฉพาะรายการ" aria-pressed={viewMode === 'list'} className={`min-w-[44px] min-h-[44px] p-2 rounded-lg transition-all ${viewMode === 'list' ? 'bg-white shadow text-blue-900' : 'text-slate-500 hover:text-slate-700'}`}><List className="h-4 w-4 mx-auto" aria-hidden="true" /></button>
-              <button type="button" onClick={() => handleViewMode('both')} aria-label="แสดงรายการและแผนที่" aria-pressed={viewMode === 'both'} className={`min-w-[44px] min-h-[44px] p-2 rounded-lg transition-all ${viewMode === 'both' ? 'bg-white shadow text-blue-900' : 'text-slate-500 hover:text-slate-700'}`}><Grid className="h-4 w-4 mx-auto" aria-hidden="true" /></button>
-              <button type="button" onClick={() => handleViewMode('map')} aria-label="แสดงเฉพาะแผนที่" aria-pressed={viewMode === 'map'} className={`min-w-[44px] min-h-[44px] p-2 rounded-lg transition-all ${viewMode === 'map' ? 'bg-white shadow text-blue-900' : 'text-slate-500 hover:text-slate-700'}`}><Map className="h-4 w-4 mx-auto" aria-hidden="true" /></button>
-            </div>
-            {hasActiveFilters && <button type="button" onClick={clearAllFilters} className="hidden sm:block min-h-[44px] px-2 text-sm text-red-600 hover:text-red-700 hover:underline">ล้าง</button>}
+        {activeFields.length > 0 && (
+          <div className="mb-7 flex flex-wrap items-center gap-2">
+            {activeFields.map((field) => (
+              <button key={field.key} type="button" onClick={() => changeFilter(field.key, '')} aria-label={`เอาตัวกรอง ${labelOf(field)} ออก`} className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-mist pl-4 pr-3 text-[15px] text-ink hover:bg-hairline">
+                {labelOf(field)}<X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            ))}
+            <button type="button" onClick={clearAll} className="min-h-10 px-2 text-[15px] font-medium text-blue-900 underline underline-offset-4">ล้างทั้งหมด</button>
           </div>
+        )}
 
-          {showAdvancedFilters && (
-            <div id="advanced-filter-options" className={`${showMobileFilters ? 'grid' : 'hidden'} grid-cols-2 sm:flex sm:flex-wrap gap-2 sm:gap-3 mt-3 pt-3 border-t border-slate-100`}>
-              <Dropdown
-                options={[
-                  { value: '', label: 'ทั้งหมด' },
-                  { value: 'sale', label: 'ซื้อ' },
-                  { value: 'rent', label: 'เช่า' },
-                ]}
-                value={listingType}
-                onChange={(val) => changeFilter('listingType', val, setListingType)}
-                placeholder="ประเภทประกาศ"
-              />
-              <Dropdown
-                options={[
-                  { value: '', label: 'ทั้งหมด' },
-                  { value: 'มือ 1', label: 'มือ 1 (ใหม่)' },
-                  { value: 'มือ 2', label: 'มือ 2' },
-                ]}
-                value={propertyCondition}
-                onChange={(val) => changeFilter('propertyCondition', val, setPropertyCondition)}
-                placeholder="สภาพทรัพย์"
-              />
-              <Dropdown
-                options={[
-                  { value: '', label: 'ทั้งหมด' },
-                  { value: 'installment_only', label: 'ผ่อนตรงเท่านั้น' },
-                ]}
-                value={subListingType}
-                onChange={(val) => {
-                  setSubListingType(val);
-                  setDisplayedCount(ITEMS_PER_PAGE);
-                  if (val) setListingType('rent');
-                  updateUrl(val ? { subListingType: val, listingType: 'rent' } : { subListingType: '' });
-                }}
-                placeholder="ผ่อนตรง"
-              />
-              <Dropdown
-                options={[
-                  { value: '', label: 'ทั้งหมด' },
-                  { value: 'NPA', label: 'บ้าน NPA' },
-                  ...(project && project !== 'NPA' ? [{ value: project, label: project }] : []),
-                ]}
-                value={project}
-                onChange={(val) => changeFilter('project', val, setProject)}
-                placeholder="โครงการพิเศษ"
-              />
+        {loadError && needsListings && !listings && (
+          <div role="alert" className="mb-6 rounded border border-red-200 bg-red-50 p-4 text-red-800">
+            โหลดรายการทรัพย์ไม่สำเร็จ
+            <button type="button" onClick={() => void loadListings()} className="ml-3 min-h-11 font-medium underline">ลองใหม่</button>
+          </div>
+        )}
+
+        <h2 className="sr-only">รายการทรัพย์</h2>
+        <div className={showMap ? 'lg:grid lg:grid-cols-2 lg:gap-7' : undefined}>
+          <div className={showMap ? 'hidden lg:block' : undefined}>
+            {items === null ? (!loadError && <CardsPlaceholder className={gridClass} />) : items.length > 0 ? (
+              <div className={gridClass}>
+                {items.map((property, index) => (
+                  <PropertyCard key={property.id} property={property} eager={index < 2} />
+                ))}
+              </div>
+            ) : (
+              <div className="rounded bg-mist px-6 py-14 text-center">
+                <h2 className="m-0 text-xl font-medium">ยังไม่มีทรัพย์ที่ตรงทุกเงื่อนไข</h2>
+                <p className="mt-2 text-slate-ink">ลองเอาตัวกรองออกบางข้อ หรือค้นด้วยชื่ออำเภอ</p>
+                <button type="button" onClick={clearAll} className="mt-6 inline-flex min-h-12 items-center rounded bg-blue-900 px-6 font-semibold text-white hover:bg-ink">ดูทรัพย์ทั้งหมด</button>
+              </div>
+            )}
+            <Pagination page={filters.page} totalPages={totalPages} hrefFor={hrefForPage} onNavigate={goToPage} />
+          </div>
+          {showMap && (
+            <div className="h-[calc(100dvh-240px)] min-h-[420px] overflow-hidden rounded border border-hairline lg:sticky lg:top-[150px]">
+              <PropertiesMap properties={matched ?? []} />
             </div>
           )}
         </div>
       </div>
 
-      {/* ===== MAIN CONTENT ===== */}
-      <div className="max-w-7xl mx-auto px-4 py-6">
-        {loadError && <div role="alert" className="mb-4 rounded-xl border border-red-200 bg-red-50 p-4 text-red-800">
-          {loadError}<button type="button" onClick={() => setRetry((value) => value + 1)} className="ml-3 min-h-11 underline">ลองใหม่</button>
-        </div>}
-        {/* View Mode: Both (Default) */}
-        {viewMode === 'both' && (
-          <div className="flex gap-6">
-            {/* Property List - Left */}
-            <div className="flex-1 min-w-0">
-              {/* Results Count & Sort */}
-              <div className="flex items-center justify-between mb-4">
-                <p className="text-slate-600 text-sm">
-                  พบ <span className="font-semibold text-blue-900">{filteredProperties.length}</span> รายการ
-                  <span className="text-slate-400 mx-1">|</span>
-                  <span className="text-slate-500">แสดง {showingFrom}-{showingTo}</span>
-                </p>
-                <Dropdown
-                  options={[
-                    { value: 'latest', label: 'ล่าสุด' },
-                    { value: 'price-low', label: 'ราคาต่ำ-สุด' },
-                    { value: 'price-high', label: 'ราคาสูง-สุด' },
-                  ]}
-                  value={sortBy}
-                  onChange={handleSort}
-                  placeholder="จัดเรียง"
-                />
-              </div>
-
-              {/* Property Grid */}
-              {isInitialLoad ? (
-                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
-                  {Array.from({ length: 6 }, (_, i) => (
-                    <div key={i} className="bg-white rounded-2xl overflow-hidden shadow-sm">
-                      <div className="aspect-[4/3] bg-slate-200 animate-pulse" />
-                      <div className="p-4 space-y-2">
-                        <div className="h-4 bg-slate-200 rounded animate-pulse w-3/4" />
-                        <div className="h-3 bg-slate-100 rounded animate-pulse w-1/2" />
-                        <div className="h-9 bg-slate-100 rounded-xl animate-pulse w-full mt-3" />
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              ) : paginatedProperties.length > 0 ? (
-                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
-                  {paginatedProperties.map((property) => (
-                    <PropertyCard key={property.id} property={property} />
-                  ))}
-                </div>
-              ) : (
-                <div className="text-center py-16">
-                  <div className="inline-flex w-16 h-16 rounded-2xl bg-slate-100 items-center justify-center mb-4">
-                    <Search className="h-8 w-8 text-slate-400" />
-                  </div>
-                  <h2 className="text-lg font-bold text-slate-800 mb-1">ไม่พบรายการที่ตรงกับเงื่อนไข</h2>
-                  <p className="text-slate-500 text-sm">ลองเปลี่ยนคำค้นหาหรือปรับตัวกรองใหม่</p>
-                  {hasActiveFilters && (
-                    <button
-                      onClick={clearAllFilters}
-                      className="mt-4 px-6 py-2.5 rounded-xl bg-blue-900 text-white font-medium hover:bg-blue-800 transition"
-                    >
-                      ล้างตัวกรองทั้งหมด
-                    </button>
-                  )}
-                </div>
-              )}
-
-              {/* Load More Button */}
-              {hasMore && (
-                <div className="mt-6 flex flex-col items-center gap-3">
-                  <button
-                    onClick={handleLoadMore}
-                    className="w-full sm:w-auto px-8 py-3 rounded-xl bg-blue-900 text-white font-semibold hover:bg-blue-800 transition-all shadow-sm flex items-center justify-center gap-2"
-                  >
-                    แสดงทรัพย์เพิ่มเติม ({LOAD_MORE_INCREMENT} รายการ)
-                  </button>
-                  <p className="text-slate-400 text-xs">
-                    แสดง {showingTo} จาก {sortedProperties.length} รายการ
-                  </p>
-                </div>
-              )}
-              {!hasMore && sortedProperties.length > ITEMS_PER_PAGE && (
-                <p className="mt-6 text-center text-slate-400 text-sm">
-                  — แสดงทั้งหมด {sortedProperties.length} รายการ —
-                </p>
-              )}
-            </div>
-
-            {/* Map - Right Sticky */}
-            <div className="hidden lg:block w-[400px] xl:w-[450px] shrink-0">
-              <div className="sticky top-[140px]">
-                <div className="rounded-2xl overflow-hidden shadow-lg border border-slate-200 h-[calc(100vh-180px)]">
-                  <PropertiesMap properties={mapProperties} />
-                </div>
-              </div>
-            </div>
+      <dialog
+        ref={filterDialogRef}
+        aria-labelledby="filter-title"
+        onClick={(event) => { if (event.target === event.currentTarget) event.currentTarget.close(); }}
+        className="filter-sheet w-full max-w-none rounded-t-2xl bg-white p-0 text-ink sm:max-w-[560px] sm:rounded-lg"
+      >
+        <div className="flex max-h-[88dvh] flex-col">
+          <div className="flex items-center justify-between border-b border-hairline py-2 pl-5 pr-2">
+            <h2 id="filter-title" className="m-0 text-lg font-medium">ตัวกรอง</h2>
+            <button type="button" onClick={() => filterDialogRef.current?.close()} aria-label="ปิดตัวกรอง" className="flex h-11 w-11 items-center justify-center rounded hover:bg-mist">
+              <X className="h-5 w-5" aria-hidden="true" />
+            </button>
           </div>
-        )}
-
-        {/* View Mode: List Only */}
-        {viewMode === 'list' && (
-          <div>
-            {/* Results Count & Sort */}
-            <div className="flex items-center justify-between mb-4">
-              <p className="text-slate-600 text-sm">
-                พบ <span className="font-semibold text-blue-900">{filteredProperties.length}</span> รายการ
-                <span className="text-slate-400 mx-1">|</span>
-                <span className="text-slate-500">แสดง {showingFrom}-{showingTo}</span>
-              </p>
-              <Dropdown
-                options={[
-                  { value: 'latest', label: 'ล่าสุด' },
-                  { value: 'price-low', label: 'ราคาต่ำ-สุด' },
-                  { value: 'price-high', label: 'ราคาสูง-สุด' },
-                ]}
-                value={sortBy}
-                onChange={handleSort}
-                placeholder="จัดเรียง"
-              />
-            </div>
-
-            {/* Property Grid */}
-            {isInitialLoad ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-                {Array.from({ length: 8 }, (_, i) => (
-                  <div key={i} className="bg-white rounded-2xl overflow-hidden shadow-sm">
-                    <div className="aspect-[4/3] bg-slate-200 animate-pulse" />
-                    <div className="p-4 space-y-2">
-                      <div className="h-4 bg-slate-200 rounded animate-pulse w-3/4" />
-                      <div className="h-3 bg-slate-100 rounded animate-pulse w-1/2" />
-                      <div className="h-9 bg-slate-100 rounded-xl animate-pulse w-full mt-3" />
-                    </div>
-                  </div>
-                ))}
-              </div>
-            ) : paginatedProperties.length > 0 ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-                {paginatedProperties.map((property) => (
-                  <PropertyCard key={property.id} property={property} />
-                ))}
-              </div>
-            ) : (
-              <div className="text-center py-16">
-                <div className="inline-flex w-16 h-16 rounded-2xl bg-slate-100 items-center justify-center mb-4">
-                  <Search className="h-8 w-8 text-slate-400" />
-                </div>
-                <h2 className="text-lg font-bold text-slate-800 mb-1">ไม่พบรายการ</h2>
-                <p className="text-slate-500 text-sm">ลองเปลี่ยนคำค้นหาหรือปรับตัวกรอง</p>
-              </div>
-            )}
-
-            {/* Load More Button */}
-            {hasMore && (
-              <div className="mt-6 flex flex-col items-center gap-3">
-                <button
-                  onClick={handleLoadMore}
-                  className="w-full sm:w-auto px-8 py-3 rounded-xl bg-blue-900 text-white font-semibold hover:bg-blue-800 transition-all shadow-sm flex items-center justify-center gap-2"
-                >
-                  แสดงทรัพย์เพิ่มเติม ({LOAD_MORE_INCREMENT} รายการ)
-                </button>
-                <p className="text-slate-400 text-xs">
-                  แสดง {showingTo} จาก {sortedProperties.length} รายการ
-                </p>
-              </div>
-            )}
-            {!hasMore && sortedProperties.length > ITEMS_PER_PAGE && (
-              <p className="mt-6 text-center text-slate-400 text-sm">
-                — แสดงทั้งหมด {sortedProperties.length} รายการ —
-              </p>
-            )}
+          <div className="grid gap-4 overflow-y-auto overscroll-contain p-5 sm:grid-cols-2">
+            {FIELDS.map((field) => <FilterSelect key={field.key} field={field} filters={filters} onChange={changeFilter} showLabel />)}
           </div>
-        )}
-
-        {/* View Mode: Map Only */}
-        {viewMode === 'map' && (
-          <div className="rounded-2xl overflow-hidden shadow-lg border border-slate-200 h-[calc(100vh-200px)]">
-            <PropertiesMap properties={mapProperties} />
+          <div className="flex gap-3 border-t border-hairline p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+            <button type="button" onClick={clearAll} className="min-h-12 px-3 font-medium text-blue-900 underline underline-offset-4">ล้างทั้งหมด</button>
+            <button type="button" onClick={() => filterDialogRef.current?.close()} className="min-h-12 flex-1 rounded bg-blue-900 px-6 font-semibold text-white hover:bg-ink">
+              {total === null ? 'ดูผลการค้นหา' : `ดู ${resultLabel}`}
+            </button>
           </div>
-        )}
-
-        {/* Mobile Map Toggle */}
-        <div className="lg:hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-40">
-          <button
-            type="button"
-            onClick={() => handleViewMode(viewMode === 'map' ? 'list' : 'map')}
-            className="flex items-center gap-2 px-6 py-4 rounded-full bg-blue-900 text-white font-semibold shadow-xl hover:bg-blue-800 transition-all"
-          >
-            {viewMode === 'map' ? (
-              <>
-                <List className="h-5 w-5" />
-                ดูรายการ
-              </>
-            ) : (
-              <>
-                <Map className="h-5 w-5" />
-                ดูแผนที่
-              </>
-            )}
-          </button>
         </div>
-      </div>
+      </dialog>
     </div>
   );
 }

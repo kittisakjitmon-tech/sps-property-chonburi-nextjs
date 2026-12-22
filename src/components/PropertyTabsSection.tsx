@@ -4,12 +4,13 @@ import { useState, useMemo } from 'react';
 import { flushSync } from 'react-dom';
 import Link from 'next/link';
 import { Home as HomeIcon, TrendingDown, Sparkles } from 'lucide-react';
-import PropertyCardCompact from './PropertyCardCompact';
+import PropertyCard from './PropertyCard';
 import { runSortTransition } from '@/lib/sortTransition';
-import type { Property } from '@/lib/firestore';
+import { propertyCreatedTime } from '@/lib/propertySearch';
+import type { PropertyCardPayload } from '@/lib/propertyCardPayload';
 
 interface PropertyTabsSectionProps {
-  initialProperties: Property[];
+  initialProperties: PropertyCardPayload[];
   totalCount: number;
 }
 
@@ -41,43 +42,10 @@ export default function PropertyTabsSection({ initialProperties, totalCount }: P
   };
 
   const filteredProperties = useMemo(() => {
-    let filtered = [...initialProperties];
-
-    switch (activeTab) {
-      case 'price':
-        // Sort by price (lowest first), filter out undefined prices
-        filtered = filtered
-          .filter(p => p.price != null)
-          .sort((a, b) => Number(a.price) - Number(b.price));
-        break;
-      case 'new':
-        // Sort by createdAt (newest first), no time limit
-        filtered = filtered
-          .filter(p => p.createdAt)
-          .sort((a, b) => {
-            const aTime = typeof a.createdAt === 'number'
-              ? a.createdAt
-              : (a.createdAt as any)?.toMillis?.() || 0;
-            const bTime = typeof b.createdAt === 'number'
-              ? b.createdAt
-              : (b.createdAt as any)?.toMillis?.() || 0;
-            return bTime - aTime;
-          });
-        break;
-      default:
-        // 'all' - keep original order
-        break;
-    }
-
-    return filtered;
+    if (activeTab === 'price') return [...initialProperties].sort((a, b) => (a.priceRank ?? a.price) - (b.priceRank ?? b.price));
+    if (activeTab === 'new') return [...initialProperties].sort((a, b) => propertyCreatedTime(b) - propertyCreatedTime(a));
+    return initialProperties;
   }, [initialProperties, activeTab]);
-
-  // Get count for each tab
-  const tabCounts = useMemo(() => ({
-    all: initialProperties.length,
-    price: initialProperties.filter(p => p.price != null).length,
-    new: initialProperties.filter(p => p.createdAt).length,
-  }), [initialProperties]);
 
   return (
     <section className="bg-white py-14 sm:py-20">
@@ -101,23 +69,17 @@ export default function PropertyTabsSection({ initialProperties, totalCount }: P
               >
                 <tab.icon className="h-4 w-4 shrink-0" />
                 <span>{tab.label}</span>
-                <span className={`text-xs px-1.5 py-0.5 rounded-full ${activeTab === tab.id
-                  ? 'bg-white/20 text-white'
-                  : 'bg-slate-200 text-slate-600'
-                  }`}>
-                  {tabCounts[tab.id]}
-                </span>
               </button>
             ))}
           </div>
         </div>
 
         {/* Property Grid - Consistent Sizing */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3 sm:gap-4">
+        <div className="grid grid-cols-2 gap-x-4 gap-y-8 sm:gap-x-5 md:grid-cols-3 lg:grid-cols-4 lg:gap-x-7">
           {filteredProperties.length > 0 ? (
-            filteredProperties.slice(0, 12).map((property) => (
-              <div key={property.id} style={sorting ? { viewTransitionName: `home-card-${property.id}` } : undefined}>
-                <PropertyCardCompact property={property} isNew={activeTab === 'new'} />
+            filteredProperties.slice(0, 8).map((property) => (
+              <div key={property.id} className="flex" style={sorting ? { viewTransitionName: `home-card-${property.id}` } : undefined}>
+                <PropertyCard property={property} />
               </div>
             ))
           ) : (
@@ -137,7 +99,7 @@ export default function PropertyTabsSection({ initialProperties, totalCount }: P
             href="/properties"
             className="inline-flex min-h-[52px] items-center rounded border border-blue-900 px-7 text-base font-semibold text-blue-900 no-underline transition-colors duration-200 hover:bg-mist"
           >
-            ดูทรัพย์ทั้งหมด ({totalCount}+)
+            ดูทรัพย์ทั้งหมด {totalCount.toLocaleString('th-TH')} รายการ
           </Link>
         </div>
       </div>

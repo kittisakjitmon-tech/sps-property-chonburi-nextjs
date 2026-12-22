@@ -330,3 +330,22 @@ html[data-sorting]::view-transition-group(*) {
     animation: none;
   }
 }
+
+/* ── แผงตัวกรองหน้ารวมทรัพย์: เลื่อนขึ้นจากล่างบนมือถือ กลางจอบนจอใหญ่ ── */
+.filter-sheet {
+  margin: auto auto 0;
+  max-height: 88dvh;
+  overflow: hidden;
+}
+.filter-sheet::backdrop {
+  background: rgb(10 27 69 / 0.5);
+}
+@media (min-width: 640px) {
+  .filter-sheet { margin: auto; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .filter-sheet[open] { animation: filter-sheet-in 0.28s cubic-bezier(0.22, 1, 0.36, 1); }
+  @keyframes filter-sheet-in {
+    from { transform: translateY(32px); opacity: 0; }
+  }
+}

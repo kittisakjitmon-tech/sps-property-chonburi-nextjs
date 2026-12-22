@@ -4,6 +4,7 @@ import { db } from '@/lib/firebase';
 import { getPropertyById } from '@/lib/firestore';
 import { withResolvedMapUrl } from '@/lib/propertyMapServer';
 import { formatPriceShort } from '@/lib/priceFormat';
+import { getPropertyPath } from '@/lib/propertySlug';
 import SharePageClient from './SharePageClient';
 
 interface SharePageProps {
@@ -29,8 +30,9 @@ export async function generateMetadata({ params }: SharePageProps): Promise<Meta
         const expiresAt = shareLinkData.expiresAt.toDate ? shareLinkData.expiresAt.toDate() : new Date(shareLinkData.expiresAt);
         if (expiresAt < new Date()) {
           return {
-            title: 'ลิงก์หมดอายุ | SPS Property',
+            title: 'ลิงก์หมดอายุ',
             description: 'ลิงก์นี้หมดอายุแล้ว',
+            robots: { index: false, follow: true },
           };
         }
       }
@@ -43,8 +45,9 @@ export async function generateMetadata({ params }: SharePageProps): Promise<Meta
     
     if (!property) {
       return {
-        title: 'ไม่พบรายการ | SPS Property',
+        title: 'ไม่พบรายการ',
         description: 'ไม่พบรายการอสังหาริมทรัพย์นี้',
+        robots: { index: false, follow: true },
       };
     }
     
@@ -60,7 +63,7 @@ export async function generateMetadata({ params }: SharePageProps): Promise<Meta
     const ogImageUrl = `${baseUrl}/og/property/${property.id || propertyId}`;
     
     return {
-      title: `${typeLabel} | SPS Property`,
+      title: typeLabel,
       description,
       openGraph: {
         title: typeLabel,
@@ -82,14 +85,15 @@ export async function generateMetadata({ params }: SharePageProps): Promise<Meta
         description,
         images: [ogImageUrl],
       },
-      alternates: {
-        canonical: `${baseUrl}/share/${id}`,
-      },
+      // ลิงก์แชร์เป็นสำเนาของหน้าทรัพย์ ให้ Google เก็บหน้าทรัพย์หน้าเดียว
+      alternates: { canonical: getPropertyPath(property) },
+      robots: { index: false, follow: true },
     };
   } catch (error) {
     console.error('Error generating metadata:', error);
     return {
-      title: 'SPS Property',
+      title: 'แชร์ทรัพย์',
+      robots: { index: false, follow: true },
       description: 'อสังหาริมทรัพย์ บ้าน คอนโด ที่ดิน ขาย-เช่า',
     };
   }

@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { MapPin, Globe, Mail, Clock, Phone, MessageCircle, Send } from 'lucide-react';
 import { createInquiry } from '@/lib/firestore';
+import { track } from '@/lib/track';
 import { COMPANY, CONTACT, PRIMARY_CHAT_LABEL, PRIMARY_CHAT_URL } from '@/constants/contact';
 
 export default function ContactPage() {
@@ -36,6 +37,7 @@ export default function ContactPage() {
         phone: formData.phone.trim(),
         message: formData.message.trim(),
       });
+      track('generate_lead', { lead_type: 'inquiry' });
       setSubmitted(true);
       setFormData({ name: '', phone: '', message: '' });
     } catch (err) {

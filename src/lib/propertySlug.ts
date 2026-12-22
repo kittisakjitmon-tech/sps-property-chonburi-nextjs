@@ -11,20 +11,6 @@ function sanitizeSlugPart(str: string): string {
     .replace(/[^\u0E00-\u0E7Fa-zA-Z0-9\-.]/g, '');
 }
 
-function formatPriceForSlug(price: number): string {
-  const num = Number(price);
-  if (!Number.isFinite(num) || num <= 0) return '';
-  if (num >= 1_000_000) {
-    const m = (num / 1_000_000).toFixed(2);
-    return `${parseFloat(m)}m`;
-  }
-  if (num >= 1_000) {
-    const k = (num / 1_000).toFixed(1);
-    return `${parseFloat(k)}k`;
-  }
-  return String(num);
-}
-
 interface PropertyLocation {
   district?: string;
   province?: string;
@@ -38,14 +24,14 @@ interface Property {
   propertyType?: string;
   listingType?: string;
   isRental?: boolean;
-  price?: number;
   title?: string;
 }
 
 /**
  * Build a URL-safe slug from property data.
- * Format: {district}-{province}-{typeLabel}-{ขาย|เช่า}-{price}--{id}
- * Example: บ้านบึง-ชลบุรี-บ้านเดี่ยว-ขาย-2.50m--abc123
+ * Format: {district}-{province}-{typeLabel}-{ขาย|เช่า}--{id}
+ * Example: บ้านบึง-ชลบุรี-บ้านเดี่ยว-ขาย--abc123
+ * ไม่ใส่ราคา: URL ไม่เปลี่ยนเมื่อปรับราคา และไม่เผยราคาที่ปิดไว้ (ลิงก์เดิมที่มีราคายัง redirect มาหน้าเดียวกัน)
  */
 export function generatePropertySlug(property: Property): string {
   if (!property?.id) {
@@ -74,10 +60,6 @@ export function generatePropertySlug(property: Property): string {
     listingType = property.isRental ? 'rent' : 'sale';
   }
   parts.push(listingType === 'rent' ? 'เช่า' : 'ขาย');
-
-  // Price slug
-  const priceSlug = formatPriceForSlug(property.price || 0);
-  if (priceSlug) parts.push(priceSlug);
 
   const body = parts.filter(Boolean).join('-').replace(/-+/g, '-').replace(/^-+|-+$/g, '');
 

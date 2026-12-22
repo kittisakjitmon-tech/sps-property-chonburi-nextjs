@@ -1,4 +1,8 @@
 import type { Property } from './firestore';
+import { bandedPrice, maskDigits } from './priceFormat';
+import { propertyCreatedTime } from './propertySearch';
+
+const NEW_LISTING_MS = 7 * 24 * 60 * 60 * 1000;
 
 /**
  * ข้อมูลทรัพย์แบบย่อสำหรับหน้า listing/home — ตัด field หนัก (description, images ทั้งชุด,
@@ -49,6 +53,12 @@ export type PropertyCardPayload = Pick<
   /** ทำเล/แบบแบบย่อ ใช้กับป้ายบนการ์ดและการค้นหา (ไม่มีลิงก์แผนที่) */
   locations?: Property['locations'];
   variants?: Property['variants'];
+  /** ลงไม่เกิน 7 วัน */
+  isNew?: boolean;
+  /** ค่างวดผ่อนตรงแบบปิดตัวเลข */
+  installment?: string;
+  /** ลำดับราคาจริงจากต่ำไปสูง ใช้เรียงแทนราคาที่ปิดไว้ */
+  priceRank?: number;
 };
 
 type PropertyWithExtras = Property & {
@@ -62,11 +72,13 @@ type PropertyWithExtras = Property & {
 export function toPropertyCardPayload(property: Property): PropertyCardPayload {
   const source = property as PropertyWithExtras;
   const firstImage = source.coverImageUrl || source.images?.[0] || '';
+  const isInstallment = source.subListingType === 'installment_only' || source.directInstallment;
+  const price = Number(source.price) || 0;
 
-  return {
+  const card: PropertyCardPayload = {
     id: source.id,
     title: source.title,
-    price: source.price,
+    price: bandedPrice(source.price) ?? 0,
     type: source.type,
     propertyType: source.propertyType,
     bedrooms: source.bedrooms,
@@ -77,7 +89,6 @@ export function toPropertyCardPayload(property: Property): PropertyCardPayload {
     district: source.district,
     province: source.province,
     images: firstImage ? [firstImage] : [],
-    coverImageUrl: source.coverImageUrl,
     status: source.status,
     lat: source.lat,
     lng: source.lng,
@@ -98,13 +109,26 @@ export function toPropertyCardPayload(property: Property): PropertyCardPayload {
     locationText: source.locationText,
     address: source.address,
     tags: source.tags,
-    priceMax: source.priceMax ?? null,
+    priceMax: bandedPrice(source.priceMax),
     types: source.types ?? null,
+    isNew: Date.now() - propertyCreatedTime(source) < NEW_LISTING_MS || undefined,
+    installment: isInstallment && price > 0 ? maskDigits(Math.round(price / 120)) : undefined,
     locations: Array.isArray(source.locations) && source.locations.length > 1
       ? source.locations.map(({ label, locationDisplay, subDistrict, district, province }) => ({ label, locationDisplay, subDistrict, district, province }))
       : null,
     variants: Array.isArray(source.variants) && source.variants.length > 1
-      ? source.variants.map(({ label, type, price, priceMax, bedrooms }) => ({ label, type, price, priceMax, bedrooms }))
+      ? source.variants.map(({ label, type, price, priceMax, bedrooms }) => ({ label, type, price: bandedPrice(price), priceMax: bandedPrice(priceMax), bedrooms }))
       : null,
   };
+  // ตัดช่องว่างทิ้ง ให้ข้อมูลที่ส่งไปเบราว์เซอร์เล็กที่สุด
+  return Object.fromEntries(
+    Object.entries(card).filter(([, value]) => value != null && value !== '' && value !== false && !(Array.isArray(value) && value.length === 0 ))
+  ) as unknown as PropertyCardPayload;
+}
+
+/** การ์ดทั้งชุด พร้อมลำดับราคาจริง (ตัวราคาเองถูกปัดเป็นช่วงแล้ว) */
+export function toListingCards(properties: Property[]): PropertyCardPayload[] {
+  const order = [...properties].sort((a, b) => (Number(a.price) || 0) - (Number(b.price) || 0));
+  const rank = new Map(order.map((property, index) => [property.id, index]));
+  return properties.map((property) => ({ ...toPropertyCardPayload(property), priceRank: rank.get(property.id) }));
 }

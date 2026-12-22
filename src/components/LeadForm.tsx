@@ -3,10 +3,13 @@
 import { forwardRef, useEffect, useId, useRef, useState, type FormEvent, type InputHTMLAttributes } from 'react';
 import { CheckCircle2 } from 'lucide-react';
 import { createAppointment } from '@/lib/firestore';
+import { track } from '@/lib/track';
 import { auth } from '@/lib/firebase';
 import { onAuthStateChanged, type User } from 'firebase/auth';
 
 interface LeadFormProps {
+  /** กล่องที่ครอบฟอร์มมีหัวข้อ "นัดชมทรัพย์" อยู่แล้ว */
+  titled?: boolean;
   propertyId?: string;
   propertyTitle?: string;
   onSuccess?: (message: string) => void;
@@ -49,7 +52,7 @@ function validatePhone(phone: string): boolean {
   return digits.length === 10 && /^0\d{9}$/.test(digits);
 }
 
-export default function LeadForm({ propertyId = '', propertyTitle = '', onSuccess, onError }: LeadFormProps) {
+export default function LeadForm({ propertyId = '', propertyTitle = '', titled = false, onSuccess, onError }: LeadFormProps) {
   const formId = useId();
   const inputRefs = useRef<Record<string, HTMLInputElement | null>>({});
   const [activeTab, setActiveTab] = useState<'customer' | 'agent'>('customer');
@@ -148,6 +151,7 @@ export default function LeadForm({ propertyId = '', propertyTitle = '', onSucces
           };
 
       await createAppointment(appointmentData);
+      track('generate_lead', { lead_type: activeTab === 'customer' ? 'viewing' : 'agent_viewing', item_id: propertyId });
       if (activeTab === 'customer') {
         setCustomerName('');
         setCustomerPhone('');
@@ -183,7 +187,7 @@ export default function LeadForm({ propertyId = '', propertyTitle = '', onSucces
 
   return (
     <div className="space-y-4">
-      <div className="flex gap-2 border-b border-slate-200" role="group" aria-label="ประเภทผู้นัดชม">
+      {currentUser && <div className="flex gap-2 border-b border-hairline" role="group" aria-label="ประเภทผู้นัดชม">
         <button
           type="button"
           aria-pressed={activeTab === 'customer'}
@@ -194,8 +198,7 @@ export default function LeadForm({ propertyId = '', propertyTitle = '', onSucces
         >
           สำหรับลูกค้า
         </button>
-        {currentUser && (
-          <button
+        <button
             type="button"
             aria-pressed={activeTab === 'agent'}
             onClick={() => changeTab('agent')}
@@ -205,15 +208,16 @@ export default function LeadForm({ propertyId = '', propertyTitle = '', onSucces
           >
             สำหรับเอเจนท์
           </button>
-        )}
-      </div>
+      </div>}
 
       <form onSubmit={handleSubmit} className="space-y-4" noValidate aria-busy={isLoading}>
         <div>
-          <h4 className="text-base font-bold text-blue-900">
-            {activeTab === 'customer' ? 'นัดเข้าชมทรัพย์' : 'เอเจนท์พาลูกค้าเข้าชม'}
-          </h4>
-          <p className="text-xs text-slate-600 mt-1">กรอกชื่อและเบอร์โทรเพื่อให้เจ้าหน้าที่ติดต่อกลับ สามารถเลือกวันและเวลาภายหลังได้</p>
+          {!(titled && activeTab === 'customer') && (
+            <h2 className="m-0 text-xl font-medium text-ink">
+              {activeTab === 'customer' ? 'นัดชมทรัพย์' : 'เอเจนท์พาลูกค้าเข้าชม'}
+            </h2>
+          )}
+          <p className="m-0 mt-1 text-[15px] text-slate-ink">ใส่ชื่อกับเบอร์โทร ทีมงานจะโทรกลับ เลือกวันทีหลังก็ได้</p>
         </div>
 
         {activeTab === 'customer' ? (
@@ -241,7 +245,7 @@ export default function LeadForm({ propertyId = '', propertyTitle = '', onSucces
         <button
           type="submit"
           disabled={isLoading}
-          className="w-full min-h-[48px] py-3 rounded-xl bg-blue-900 text-white text-sm font-semibold hover:bg-blue-800 disabled:opacity-60 disabled:cursor-not-allowed transition-all flex items-center justify-center gap-2"
+          className="w-full min-h-[52px] rounded bg-blue-900 text-base font-semibold text-white hover:bg-ink disabled:opacity-60 disabled:cursor-not-allowed transition-all flex items-center justify-center gap-2"
         >
           {isLoading ? <><span className="inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" aria-hidden="true" />กำลังส่งข้อมูล…</> : 'ส่งคำขอนัดชม'}
         </button>

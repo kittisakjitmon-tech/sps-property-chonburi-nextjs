@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import { Prompt } from "next/font/google";
 import { FirebaseProvider } from "@/lib/providers/FirebaseProvider";
-import { CONTACT } from "@/constants/contact";
+import { COMPANY, CONTACT } from "@/constants/contact";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL, absoluteUrl } from "@/lib/site";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import JsonLd from "@/components/JsonLd";
+import ContactTracking from "@/components/ContactTracking";
 import { GoogleAnalytics } from "@next/third-parties/google";
 import "./globals.css";
 
@@ -64,12 +65,33 @@ const businessJsonLd = {
   '@type': 'RealEstateAgent',
   '@id': `${SITE_URL}/#business`,
   name: SITE_NAME,
+  legalName: COMPANY.legalName,
+  image: absoluteUrl('/logo.png'),
+  address: {
+    '@type': 'PostalAddress',
+    streetAddress: `${COMPANY.addressLines[0]} ตำบลหนองหงษ์`,
+    addressLocality: 'พานทอง',
+    addressRegion: 'ชลบุรี',
+    addressCountry: 'TH',
+  },
+  ...(CONTACT.phone ? { telephone: CONTACT.phone } : {}),
   url: SITE_URL,
   logo: absoluteUrl('/logo.png'),
   description: SITE_DESCRIPTION,
   email: CONTACT.email,
   areaServed: ['ชลบุรี', 'ฉะเชิงเทรา', 'ระยอง', 'ปทุมธานี', 'กรุงเทพมหานคร'],
   sameAs: [CONTACT.facebookUrl],
+};
+
+const websiteJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'WebSite',
+  '@id': `${SITE_URL}/#website`,
+  name: SITE_NAME,
+  alternateName: ['SPS Property', 'เอสพีเอส พร็อพเพอร์ตี้'],
+  url: SITE_URL,
+  inLanguage: 'th',
+  publisher: { '@id': `${SITE_URL}/#business` },
 };
 
 export default function RootLayout({
@@ -81,7 +103,8 @@ export default function RootLayout({
     <html lang="th" className="h-full antialiased">
       <body className={`${prompt.variable} font-sans min-h-full flex flex-col`}>
         <FirebaseProvider>
-          <JsonLd data={businessJsonLd} />
+          <JsonLd data={[businessJsonLd, websiteJsonLd]} />
+          <ContactTracking />
           <Navbar />
           <main className="flex-1">{children}</main>
           <Footer />

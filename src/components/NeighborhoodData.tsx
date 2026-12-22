@@ -1,155 +1,57 @@
-"use client";
+'use client';
 
-import { useState, useEffect, useMemo } from 'react';
-import { Factory, ShoppingBag, Hospital, GraduationCap, MapPin, Car } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { fetchAndCacheNearbyPlaces, getCoordsFromProperty } from '@/lib/nearbyPlacesService';
 
-const TYPE_ICONS: Record<string, any> = {
-  hospital: Hospital,
-  education: GraduationCap,
-  mall: ShoppingBag,
-  industrial: Factory,
-};
+type Place = { name: string; type: string; distanceText?: string; durationText?: string };
 
-const TYPE_ORDER = ['industrial', 'mall', 'hospital', 'education'];
+const GROUPS = [
+  { title: 'นิคมอุตสาหกรรม', types: ['industrial'] },
+  { title: 'ห้างสรรพสินค้า', types: ['mall', 'shopping'] },
+  { title: 'โรงพยาบาล', types: ['hospital'] },
+  { title: 'โรงเรียนและมหาวิทยาลัย', types: ['education', 'school'] },
+];
 
-const TYPE_TITLES: Record<string, string> = {
-  industrial: 'นิคมอุตสาหกรรม',
-  mall: 'ห้างสรรพสินค้า',
-  hospital: 'โรงพยาบาล',
-  education: 'การศึกษา',
-};
-
-interface NeighborhoodDataProps {
-  property?: any;
-}
-
-export default function NeighborhoodData({ property }: NeighborhoodDataProps) {
-  const [places, setPlaces] = useState<any[]>(property?.nearbyPlaces || []);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const coords = getCoordsFromProperty(property || {});
-  const hasCoords = !!coords;
-  // มีพิกัดก็ค้นหาสถานที่ใกล้เคียงได้ ไม่จำเป็นต้องมีลิงก์แผนที่
-  const hasMapUrl = !!(property?.mapUrl) || hasCoords;
+/** สถานที่ใกล้เคียง แสดงเฉพาะเมื่อมีข้อมูลจริง ไม่มีกล่องว่าง */
+export default function NeighborhoodData({ property }: { property: Parameters<typeof fetchAndCacheNearbyPlaces>[0] & { nearbyPlaces?: unknown[] } }) {
+  const saved = (property.nearbyPlaces ?? []) as Place[];
+  const [found, setFound] = useState<Place[]>([]);
+  const places = saved.length > 0 ? saved : found;
 
   useEffect(() => {
-    if (!property) return;
-    
-    // ถ้ามี nearbyPlaces อยู่แล้ว ใช้เลย
-    if (property.nearbyPlaces && Array.isArray(property.nearbyPlaces) && property.nearbyPlaces.length > 0) {
-      setPlaces(property.nearbyPlaces);
-      return;
-    }
-    
-    // ต้องมีพิกัดถึงจะค้นหาได้
+    if (property.nearbyPlaces?.length) return;
+    const coords = getCoordsFromProperty(property);
     if (!coords) return;
-
     let cancelled = false;
-    setLoading(true);
-    setError(null);
-
-    // ส่ง property ที่มี lat/lng ไป fetch
-    const propertyWithCoords = { ...property, lat: coords.lat, lng: coords.lng };
-    fetchAndCacheNearbyPlaces(propertyWithCoords)
-      .then((result) => {
-        if (!cancelled) setPlaces(result);
-      })
-      .catch((e: any) => {
-        if (!cancelled) {
-          setError(e?.message || 'โหลดข้อมูลไม่สำเร็จ');
-          setPlaces([]);
-        }
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-
+    fetchAndCacheNearbyPlaces({ ...property, lat: coords.lat, lng: coords.lng })
+      .then((result) => { if (!cancelled) setFound(result as Place[]); })
+      .catch((error) => console.error('Nearby places failed:', error));
     return () => { cancelled = true; };
-  }, [property?.id, coords?.lat, coords?.lng, property?.nearbyPlaces?.length]);
+  }, [property]);
 
-  const groupedPlaces = useMemo(() => {
-    const groups: Record<string, any[]> = {
-      industrial: [],
-      mall: [],
-      hospital: [],
-      education: [],
-    };
-    for (const place of places || []) {
-      const type = place.type === 'shopping' ? 'mall' : place.type === 'school' ? 'education' : place.type;
-      if (groups[type]) groups[type].push({ ...place, type });
-    }
-    return groups;
-  }, [places]);
-
-  // Fallback: ไม่มีลิงก์แผนที่
-  if (!hasMapUrl) {
-    return (
-      <div className="bg-slate-100 rounded-xl border border-slate-200 p-6">
-        <h3 className="text-lg font-bold text-blue-900 mb-4">สถานที่สำคัญใกล้เคียง</h3>
-        <div className="flex flex-col items-center justify-center py-8 text-slate-500">
-          <MapPin className="h-12 w-12 mb-3 opacity-50" />
-          <p className="text-sm font-medium">ยังไม่มี Map</p>
-          <p className="text-xs mt-1">ข้อมูลสถานที่สำคัญจะปรากฏขึ้นเมื่อระบุพิกัดแผนที่</p>
-        </div>
-      </div>
-    );
-  }
+  const groups = GROUPS
+    .map((group) => ({ ...group, places: places.filter(({ type }) => group.types.includes(type)) }))
+    .filter((group) => group.places.length > 0);
+  if (groups.length === 0) return null;
 
   return (
-    <div className="bg-white rounded-xl border border-slate-200 p-6">
-      <h3 className="text-lg font-bold text-blue-900 mb-4">สถานที่สำคัญใกล้เคียง</h3>
-      
-      {loading ? (
-        <div className="flex flex-col items-center justify-center py-8 text-slate-500">
-          <div className="w-8 h-8 border-2 border-slate-300 border-t-blue-600 rounded-full animate-spin mb-3" />
-          <p className="text-sm">กำลังค้นหาสถานที่ใกล้เคียง…</p>
-        </div>
-      ) : error ? (
-        <div className="py-6 text-center text-slate-500 text-sm">{error}</div>
-      ) : !hasCoords ? (
-        <div className="py-6 text-center text-slate-500 text-sm">
-          ข้อมูลสถานที่สำคัญจะปรากฏขึ้นเมื่อระบุพิกัดแผนที่
-          <br />
-          <span className="text-xs">ตรวจสอบจากแผนที่</span>
-        </div>
-      ) : places.length > 0 ? (
-        <div className="space-y-4">
-          {TYPE_ORDER.filter((type) => groupedPlaces[type]?.length > 0).map((type) => {
-            const Icon = TYPE_ICONS[type] || MapPin;
-            return (
-              <div key={type} className="rounded-xl border border-slate-200 bg-gradient-to-br from-white to-slate-50 p-4">
-                <div className="flex items-center gap-2 mb-3">
-                  <div className="w-8 h-8 rounded-xl bg-blue-100 flex items-center justify-center">
-                    <Icon className="h-4 w-4 text-blue-900" />
-                  </div>
-                  <h4 className="font-semibold text-blue-900">{TYPE_TITLES[type]}</h4>
-                </div>
-                <div className="space-y-2">
-                  {groupedPlaces[type].map((place: any, index: number) => (
-                    <div key={`${place.name}-${index}`} className="rounded-xl bg-white border border-slate-100 p-3">
-                      <p className="text-sm font-medium text-slate-800">
-                        {place.name} - {place.distanceText || 'ตรวจสอบจากแผนที่'} ({place.durationText || 'ตรวจสอบจากแผนที่'})
-                      </p>
-                      <div className="mt-1 flex items-center gap-1 text-xs text-slate-500">
-                        <Car className="h-3.5 w-3.5" />
-                        <span>โหมดขับรถ</span>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      ) : (
-        <div className="py-6 text-center text-slate-500 text-sm">
-          ข้อมูลสถานที่สำคัญจะปรากฏขึ้นเมื่อระบุพิกัดแผนที่
-          <br />
-          <span className="text-xs">ตรวจสอบจากแผนที่</span>
-        </div>
-      )}
-    </div>
+    <section className="mt-10">
+      <h2 className="m-0 text-xl font-medium text-ink">สถานที่ใกล้เคียง</h2>
+      <div className="mt-4 grid gap-x-12 gap-y-7 sm:grid-cols-2">
+        {groups.map((group) => (
+          <div key={group.title}>
+            <h3 className="m-0 border-b border-hairline pb-2 text-sm font-medium text-slate-ink">{group.title}</h3>
+            <ul className="m-0 list-none p-0">
+              {group.places.map((place, index) => (
+                <li key={`${place.name}-${index}`} className="flex items-baseline justify-between gap-4 border-b border-hairline py-2.5 text-[15px]">
+                  <span>{place.name}</span>
+                  <span className="shrink-0 text-slate-ink tabular-nums">{[place.distanceText, place.durationText].filter(Boolean).join(' ขับรถ ')}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+    </section>
   );
 }

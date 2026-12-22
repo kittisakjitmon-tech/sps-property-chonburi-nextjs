@@ -1,174 +1,156 @@
 'use client';
 
-import { useState, useEffect, memo } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { MapPin, Heart, Bed, Bath, Maximize2 } from 'lucide-react';
+import { Heart } from 'lucide-react';
 import { isFavorite, toggleFavorite } from '@/lib/favorites';
+import { popIcon } from '@/lib/popIcon';
 import { formatPriceShort, hasMaskedPriceRange } from '@/lib/priceFormat';
-import { propertyGroupBadge } from '@/lib/propertyGroups';
-import { getCloudinaryThumbUrl } from '@/lib/cloudinary';
+import { getCloudinaryMediumUrl, getCloudinaryThumbUrl } from '@/lib/cloudinary';
 import { getPropertyLabel } from '@/constants/propertyTypes';
-import { generatePropertySlug } from '@/lib/propertySlug';
-import { type Property, Timestamp } from '@/lib/firestore';
+import { getPropertyPath } from '@/lib/propertySlug';
+import { propertyGroupBadge } from '@/lib/propertyGroups';
+import type { PropertyCardPayload } from '@/lib/propertyCardPayload';
 import OptimizedImage from '@/components/OptimizedImage';
 
-interface PropertyCardProps {
-  property: Property;
-  compact?: boolean;
-  home?: boolean;
-  searchQuery?: string;
-}
-
-function PropertyCard({ property, home = false }: PropertyCardProps) {
-  const propertyId = property?.id ?? null;
+/**
+ * การ์ดทรัพย์ที่ใช้ทั้งเว็บ: รูปเป็นตัวเอก ไม่มีกรอบ ราคาอยู่ใต้รูป
+ * ป้ายขึ้นเฉพาะสิ่งที่ต่างจากปกติ (เช่า ผ่อนตรง ใหม่ ติดจอง)
+ * featured = ช่องใหญ่ของชุด ข้อความซ้อนบนรูป · eager = รูปที่เห็นทันทีเมื่อเปิดหน้า
+ */
+export default function PropertyCard({
+  property,
+  featured = false,
+  eager = false,
+}: {
+  property: PropertyCardPayload;
+  featured?: boolean;
+  eager?: boolean;
+}) {
   const [favorited, setFavorited] = useState(false);
-  const [renderedAt, setRenderedAt] = useState<number | null>(null);
-
   useEffect(() => {
-    if (!propertyId) return;
-    const timer = window.setTimeout(() => {
-      setRenderedAt(Date.now());
-      setFavorited(isFavorite(propertyId));
-    }, 0);
+    const timer = window.setTimeout(() => setFavorited(isFavorite(property.id)), 0);
     return () => window.clearTimeout(timer);
-  }, [propertyId]);
-
-  if (!propertyId) return null;
+  }, [property.id]);
 
   const listingType = property.listingType || (property.isRental ? 'rent' : 'sale');
-  const isNew = renderedAt !== null && property.createdAt &&
-    renderedAt - (typeof property.createdAt === 'number'
-      ? property.createdAt
-      : (property.createdAt as Timestamp)?.toMillis?.() || 0) < 7 * 24 * 60 * 60 * 1000;
   const isInstallment = property.subListingType === 'installment_only' || property.directInstallment;
-
+  const badges = [
+    isInstallment ? 'ผ่อนตรง' : listingType === 'rent' ? 'เช่า' : null,
+    property.availability && property.availability !== 'available' ? 'ติดจอง' : null,
+    propertyGroupBadge(property) || null,
+  ].filter(Boolean);
   const loc = typeof property.location === 'object' ? property.location : null;
-  const district = loc ? [loc.district, loc.province].filter(Boolean).join(', ') : (property.district || property.province || '');
-  const subDistrict = loc?.subDistrict || '';
+  const location = loc ? [loc.district, loc.province].filter(Boolean).join(', ') : (property.district || property.province || '');
   const typeLabel = getPropertyLabel(property.type || property.propertyType || '') || 'อสังหาริมทรัพย์';
-  // ใช้ชื่อที่ผู้ใช้ตั้งไว้ (property.title) ก่อนเสมอ ให้ตรงกับหน้ารายละเอียด
-  const titleText = property.title?.trim() || (subDistrict ? `${typeLabel} ${subDistrict}` : typeLabel);
-  const areaSqWa = property.area != null && Number(property.area) > 0 ? (Number(property.area) / 4).toFixed(0) : null;
-  const installmentPerMonth = isInstallment && property.price != null && Number(property.price) > 0 ? Math.round(Number(property.price) / 120) : null;
+  const title = property.title?.trim() || typeLabel;
+  const area = property.area != null && Number(property.area) > 0 ? Math.round(Number(property.area) / 4) : null;
+  const href = getPropertyPath(property);
+  const cover = property.coverImageUrl || property.images?.[0];
+  const showPrice = property.showPrice !== false;
+  const alt = [typeLabel, location].filter(Boolean).join(' ');
+  const loading = eager ? { loading: 'eager' as const, fetchPriority: 'high' as const } : {};
+  const specs = [
+    property.bedrooms != null ? `${property.bedrooms} นอน` : null,
+    property.bathrooms != null ? `${property.bathrooms} น้ำ` : null,
+    area != null ? `${area} ตร.ว.` : null,
+  ].filter(Boolean);
 
-  const handleFavorite = () => setFavorited(toggleFavorite(propertyId));
-  const propertyPath = generatePropertySlug(property) ? `/properties/${generatePropertySlug(property)}` : `/properties/${property.id}`;
-  const coverImage = property.coverImageUrl || property.images?.[0] || 'https://images.unsplash.com/photo-1564013799919-ab600027ffc6?w=400';
-  const isHome = home || false;
+  const price = (
+    <>
+      {formatPriceShort(property.price, listingType === 'rent', showPrice)}
+      {hasMaskedPriceRange(property.price, property.priceMax) && (
+        <span> – {formatPriceShort(property.priceMax, listingType === 'rent', showPrice)}</span>
+      )}
+      {property.installment && <span className="ml-2 text-[0.72em] font-normal">≈ {property.installment} บาท/เดือน</span>}
+    </>
+  );
 
-  // Badge color
-  const badgeColor = isInstallment ? 'bg-emerald-500' : listingType === 'rent' ? 'bg-orange-500' : 'bg-blue-600';
-  const badgeLabel = isInstallment ? 'ผ่อนตรง' : listingType === 'rent' ? 'เช่า' : 'ขาย';
+  const favoriteButton = (
+    <button
+      type="button"
+      onClick={(event) => { setFavorited(toggleFavorite(property.id)); popIcon(event.currentTarget); }}
+      aria-pressed={favorited}
+      aria-label={favorited ? 'ลบออกจากรายการโปรด' : 'บันทึกเป็นรายการโปรด'}
+      className="absolute right-1 top-1 z-[2] flex h-11 w-11 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-[-6px] focus-visible:outline-white"
+    >
+      <Heart
+        className={`h-[22px] w-[22px] drop-shadow ${favorited ? 'fill-lamp text-lamp' : 'fill-black/25 text-white'}`}
+        strokeWidth={1.7}
+        aria-hidden="true"
+      />
+    </button>
+  );
+
+  const tags = (
+    <span className="pointer-events-none absolute left-3 top-3 z-[1] flex gap-1.5">
+      {badges.map((badge) => (
+        <span key={badge} className="inline-flex min-h-[26px] items-center rounded-[3px] bg-white px-2.5 text-[13px] font-medium text-ink">{badge}</span>
+      ))}
+      {property.isNew && <span className="inline-flex min-h-[26px] items-center rounded-[3px] bg-lamp px-2.5 text-[13px] font-medium text-ink">ใหม่</span>}
+    </span>
+  );
+
+  if (featured) {
+    return (
+      <article className="group relative flex min-h-[420px] w-full overflow-hidden rounded bg-ink sm:min-h-[480px]">
+        {cover && (
+          <OptimizedImage
+            src={getCloudinaryMediumUrl(cover) || cover}
+            alt={alt}
+            fill
+            {...loading}
+            sizes="(max-width: 1024px) 100vw, 620px"
+            className="tile-zoom object-cover"
+          />
+        )}
+        <div className="absolute inset-0 bg-gradient-to-t from-ink via-ink/35 to-transparent" aria-hidden="true" />
+        {tags}
+        {favoriteButton}
+        <div className="relative mt-auto flex w-full flex-col gap-2 p-6 text-white sm:p-8">
+          <div className="text-[clamp(26px,3.1vw,38px)] font-medium leading-tight tracking-[-0.015em] tabular-nums">{price}</div>
+          <h3 className="m-0 max-w-[30ch] text-lg font-medium leading-snug text-pretty">
+            <Link href={href} className="text-white no-underline after:absolute after:inset-0 after:content-[''] group-hover:underline">
+              {title}
+            </Link>
+          </h3>
+          <p className="m-0 flex flex-wrap gap-x-4 gap-y-1 text-[15px] text-[#C9D5F2]">
+            {location && <span>{location}</span>}
+            {specs.map((spec) => <span key={spec} className="tabular-nums">{spec}</span>)}
+          </p>
+        </div>
+      </article>
+    );
+  }
 
   return (
-    <article
-      className={`group flex flex-col h-full w-full bg-white overflow-hidden rounded-2xl transition-all duration-300 ${
-        isHome
-          ? 'shadow-sm hover:shadow-lg hover:-translate-y-1'
-          : 'shadow-sm hover:shadow-lg hover:-translate-y-1'
-      }`}
-    >
-      {/* Image Section: ปุ่มโปรดอยู่นอกลิงก์เพื่อไม่ให้ interactive elements ซ้อนกัน */}
-      <div className="relative aspect-[4/3] overflow-hidden bg-slate-100 shrink-0">
-        <Link href={propertyPath} className="block absolute inset-0" aria-label={`ดูรายละเอียด${titleText}`}>
+    <article className="group relative flex w-full flex-col">
+      <div className="relative aspect-[4/3] overflow-hidden rounded bg-mist">
+        {cover && (
           <OptimizedImage
-            src={getCloudinaryThumbUrl(coverImage) || coverImage}
-            alt={titleText}
+            src={getCloudinaryThumbUrl(cover) || cover}
+            alt={alt}
             fill
-            sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-            className="object-cover transition-transform duration-500 group-hover:scale-105"
+            {...loading}
+            sizes="(max-width: 1024px) 50vw, 300px"
+            className="tile-zoom object-cover"
           />
-          <div className="absolute inset-0 pointer-events-none bg-gradient-to-t from-black/70 via-black/10 to-transparent" />
-          <div className="absolute top-3 left-3 flex gap-2">
-            <span className={`inline-flex items-center py-1 px-2.5 text-xs font-semibold text-white rounded-full shadow-sm ${badgeColor}`}>{badgeLabel}</span>
-            {isNew && <span className="inline-flex items-center py-1 px-2.5 text-xs font-semibold text-white rounded-full shadow-sm bg-cyan-500">ใหม่</span>}
-            {propertyGroupBadge(property) && <span className="inline-flex items-center py-1 px-2.5 text-xs font-semibold text-slate-800 rounded-full shadow-sm bg-white/95">{propertyGroupBadge(property)}</span>}
-          </div>
-          <div className="absolute bottom-0 left-0 right-0 p-3 pt-8">
-            {property.hotDeal && <div className="text-amber-300 text-[10px] font-bold uppercase tracking-wide mb-0.5">ราคาพิเศษ</div>}
-            <div className="text-white font-bold text-lg leading-tight">
-              {formatPriceShort(property.price, listingType === 'rent', property.showPrice !== false)}
-              {hasMaskedPriceRange(property.price, property.priceMax) && <span className="font-semibold"> – {formatPriceShort(property.priceMax, listingType === 'rent', property.showPrice !== false)}</span>}
-            </div>
-            {property.showPrice !== false && installmentPerMonth != null && (
-              <div className="text-white/90 text-xs mt-0.5">≈ ฿{installmentPerMonth.toLocaleString('th-TH')}/เดือน</div>
-            )}
-          </div>
-        </Link>
-        <button
-          type="button"
-          onClick={handleFavorite}
-          aria-pressed={favorited}
-          className="absolute top-2 right-2 z-10 w-11 h-11 flex items-center justify-center rounded-full bg-white/95 backdrop-blur-sm shadow-sm hover:bg-white active:scale-95 transition-all duration-200"
-          aria-label={favorited ? 'ลบออกจากรายการโปรด' : 'เพิ่มในรายการโปรด'}
-        >
-          <Heart className={`w-5 h-5 transition-colors ${favorited ? 'fill-red-500 text-red-500' : 'text-slate-500'}`} aria-hidden="true" />
-        </button>
+        )}
+        {tags}
+        {favoriteButton}
       </div>
-
-      {/* Content Section */}
-      <div className="flex flex-col flex-1 min-w-0 p-4">
-        {/* Title */}
-        <Link href={propertyPath} className="block mb-1">
-          <h3 className="font-semibold text-slate-900 leading-snug line-clamp-2 group-hover:text-blue-600 transition-colors text-sm">
-            {titleText}
-          </h3>
-        </Link>
-
-        {/* Location */}
-        <div className="flex items-center gap-1 text-slate-500 text-xs mb-3">
-          <MapPin className="w-3 h-3 shrink-0" />
-          <span className="truncate">{district || '—'}</span>
-        </div>
-
-        {/* Specs Row */}
-        <div className="flex items-center gap-3 text-slate-600 text-xs mb-3">
-          <div className="flex items-center gap-1">
-            <Bed className="w-3.5 h-3.5" />
-            <span>{property.bedrooms ?? '-'}</span>
-          </div>
-          <div className="flex items-center gap-1">
-            <Bath className="w-3.5 h-3.5" />
-            <span>{property.bathrooms ?? '-'}</span>
-          </div>
-          {areaSqWa != null && (
-            <div className="flex items-center gap-1">
-              <Maximize2 className="w-3.5 h-3.5" />
-              <span>{areaSqWa} ตร.ว.</span>
-            </div>
-          )}
-        </div>
-
-        {/* Status & Condition Badges */}
-        <div className="flex items-center gap-2 mb-3">
-          {property.availability === 'available' ? (
-            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-600">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-              ว่าง
-            </span>
-          ) : (
-            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-amber-600">
-              <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
-              ติดจอง
-            </span>
-          )}
-          {property.propertyCondition && (
-            <span className="inline-flex text-xs font-medium px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">
-              {property.propertyCondition}
-            </span>
-          )}
-        </div>
-
-        {/* CTA Button */}
-        <Link
-          href={propertyPath}
-          className="mt-auto inline-flex items-center justify-center gap-2 rounded-xl bg-blue-50 text-blue-700 font-semibold text-sm hover:bg-blue-100 active:scale-[0.98] transition-all duration-200 py-3 px-4"
-        >
-          ดูรายละเอียด
-        </Link>
+      <div className="flex flex-1 flex-col gap-1 pt-3.5">
+        <span className="text-lg font-semibold leading-tight text-ink tabular-nums sm:text-[21px]">{price}</span>
+        <h3 className="m-0 text-[15px] font-normal leading-snug text-ink line-clamp-2">
+          <Link href={href} className="text-ink no-underline after:absolute after:inset-0 after:content-[''] group-hover:underline">
+            {title}
+          </Link>
+        </h3>
+        <p className="m-0 flex flex-wrap gap-x-3 text-sm text-slate-ink">
+          {location && <span>{location}</span>}
+          {specs.map((spec) => <span key={spec} className="tabular-nums">{spec}</span>)}
+        </p>
       </div>
     </article>
   );
 }
-
-export default memo(PropertyCard);

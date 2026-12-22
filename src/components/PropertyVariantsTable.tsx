@@ -13,11 +13,11 @@ const dash = (v: number | null | undefined, unit = '') => (v == null ? '—' : `
 export default function PropertyVariantsTable({ variants, isRental }: PropertyVariantsTableProps) {
   if (variants.length < 2) return null;
   return (
-    <section aria-labelledby="property-variants-heading" className="border-t border-slate-100 pt-4 mb-4">
-      <h2 id="property-variants-heading" className="font-bold text-slate-900 mb-3">แบบบ้านในประกาศนี้ ({variants.length} แบบ)</h2>
-      <div className="overflow-x-auto rounded-lg border border-slate-200">
-        <table className="w-full min-w-[560px] text-sm">
-          <thead className="bg-slate-50 text-left text-slate-600">
+    <section aria-labelledby="property-variants-heading" className="mt-6">
+      <h3 id="property-variants-heading" className="m-0 mb-3 text-lg font-medium text-ink">แบบบ้านในประกาศนี้ ({variants.length} แบบ)</h3>
+      <div className="overflow-x-auto rounded border border-hairline">
+        <table className="w-full min-w-[560px] text-[15px]">
+          <thead className="bg-mist text-left text-slate-ink">
             <tr>
               <th scope="col" className="px-3 py-2 font-medium">แบบ</th>
               <th scope="col" className="px-3 py-2 font-medium">ราคา</th>
@@ -34,7 +34,7 @@ export default function PropertyVariantsTable({ variants, isRental }: PropertyVa
                   {v.label || `แบบที่ ${i + 1}`}
                   {v.type && <span className="block text-xs font-normal text-slate-500">{getPropertyLabel(v.type)}</span>}
                 </th>
-                <td className="px-3 py-2 whitespace-nowrap font-semibold text-orange-700">
+                <td className="px-3 py-2 whitespace-nowrap font-semibold text-ink">
                   {v.price != null ? formatPriceShort(v.price, isRental) : '—'}
                   {hasMaskedPriceRange(v.price, v.priceMax) && ` – ${formatPriceShort(v.priceMax, isRental)}`}
                 </td>

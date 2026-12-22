@@ -93,6 +93,8 @@ export interface Blog {
   authorName?: string;
   published?: boolean;
   featured?: boolean;
+  /** ปักหมุดขึ้นหน้าแรก (ชื่อฟิลด์ที่หลังบ้านใช้) */
+  isFeatured?: boolean;
   createdAt?: Timestamp;
   updatedAt?: Timestamp;
 }
@@ -142,10 +144,17 @@ export function serializeProperty<T extends Record<string, any>>(data: T): T {
   return result as T;
 }
 
-/** แปลงเอกสารทรัพย์สำหรับหน้าเว็บ: ปิดราคาที่พิมพ์ไว้ในชื่อ รายละเอียด และชื่อแบบบ้าน */
+/** ช่องที่ใช้ภายในบริษัท ห้ามส่งออกไปกับหน้าเว็บ */
+const INTERNAL_FIELDS = ['commissionRate', 'createdBy', 'bankPrice', 'importSource', 'searchKeywords'];
+
+/** แปลงเอกสารทรัพย์สำหรับหน้าเว็บ: ตัดช่องภายใน และปิดราคาที่พิมพ์ไว้ในชื่อ รายละเอียด และชื่อแบบบ้าน */
 export function toPublicProperty(data: Record<string, any>): Property {
-  const property = serializeProperty(data) as Property;
-  const variants = Array.isArray(property.variants) ? property.variants : null;
+  const property = Object.fromEntries(
+    Object.entries(serializeProperty(data)).filter(([key]) => !INTERNAL_FIELDS.includes(key))
+  ) as unknown as Property;
+  const variants = Array.isArray(property.variants)
+    ? property.variants.map((variant) => { const publicVariant = { ...variant }; delete publicVariant.bankPrice; return publicVariant; })
+    : null;
   const prices = [property.price, property.priceMax, ...(variants ?? []).flatMap((v) => [v.price, v.priceMax])]
     .map((price) => (price == null ? null : Number(price)));
   const mask = (text: string) => maskPricesInText(text, prices);
@@ -218,29 +227,11 @@ export async function getPropertiesCount(): Promise<number> {
   }
 }
 
-/** รายการทรัพย์สำหรับหน้า listing — cache ใน memory 60 วินาที ลด Firestore reads ต่อ request */
-const LISTING_CACHE_TTL_MS = 60_000;
-let listingCache: { data: Property[]; expiresAt: number } | null = null;
-
-export async function getPropertiesForListing(forceRefresh = false): Promise<Property[]> {
-  if (!forceRefresh && listingCache && listingCache.expiresAt > Date.now()) {
-    return listingCache.data;
-  }
-  const data = await getPropertiesOnce(true, true);
-  listingCache = { data, expiresAt: Date.now() + LISTING_CACHE_TTL_MS };
-  return data;
-}
-
+/** คืน null เฉพาะเมื่อไม่มีทรัพย์นี้จริง ถ้าอ่านไม่สำเร็จจะโยน error ไม่ให้หน้าทรัพย์กลายเป็น 404 ชั่วคราวในสายตา Google */
 export async function getPropertyById(id: string): Promise<Property | null> {
-  try {
-    const docRef = doc(db, "properties", id);
-    const docSnap = await getDoc(docRef);
-    if (!docSnap.exists()) return null;
-    return toPublicProperty({ id: docSnap.id, ...docSnap.data() }) as Property;
-  } catch (error) {
-    console.error("Error fetching property:", error);
-    return null;
-  }
+  const docSnap = await getDoc(doc(db, "properties", id));
+  if (!docSnap.exists()) return null;
+  return toPublicProperty({ id: docSnap.id, ...docSnap.data() }) as Property;
 }
 
 export async function getPropertyBySlug(slug: string): Promise<Property | null> {
@@ -347,16 +338,11 @@ export async function getBlogBySlug(slug: string): Promise<Blog | null> {
   }
 }
 
+/** คืน null เฉพาะเมื่อไม่มีบทความนี้จริง ถ้าอ่านไม่สำเร็จจะโยน error */
 export async function getBlogById(id: string): Promise<Blog | null> {
-  try {
-    const docRef = doc(db, "blogs", id);
-    const docSnap = await getDoc(docRef);
-    if (!docSnap.exists()) return null;
-    return serializeProperty({ id: docSnap.id, ...docSnap.data() }) as Blog;
-  } catch (error) {
-    console.error("Error fetching blog by id:", error);
-    return null;
-  }
+  const docSnap = await getDoc(doc(db, "blogs", id));
+  if (!docSnap.exists()) return null;
+  return serializeProperty({ id: docSnap.id, ...docSnap.data() }) as Blog;
 }
 
 // ─── Popular Locations ───────────────────────────────────────────────────────

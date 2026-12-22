@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Search, MapPin } from "lucide-react";
-import { PROPERTY_TYPES } from "@/constants/propertyTypes";
+import { PROPERTY_TYPE_OPTIONS } from "@/constants/propertyTypes";
+import { track } from "@/lib/track";
 
 const PRICE_RANGES = [
   { label: "ทุกราคา", min: "", max: "" },
@@ -59,6 +60,7 @@ export default function HomeSearch() {
   const handleSearch = () => {
     const params = createSearchParams();
     const query = searchQuery.trim();
+    track("search", { search_term: query || "(ตัวกรอง)", property_type: propertyType || undefined });
 
     if (query) params.set("q", query);
     if (propertyType) params.set("propertyType", propertyType);
@@ -126,7 +128,7 @@ export default function HomeSearch() {
             <label htmlFor="home-property-type" className="sr-only">ประเภททรัพย์</label>
             <select id="home-property-type" value={propertyType} onChange={(event) => setPropertyType(event.target.value)} className={fieldClass}>
               <option value="">ทุกประเภท</option>
-              {PROPERTY_TYPES.map((type) => <option key={type.id} value={type.id}>{type.label}</option>)}
+              {PROPERTY_TYPE_OPTIONS.map((type) => <option key={type.value} value={type.value}>{type.label}</option>)}
             </select>
           </div>
 
@@ -157,7 +159,7 @@ export default function HomeSearch() {
             key={item.value}
             type="button"
             onClick={() => handleQuickSearch(item.value)}
-            className="min-h-[36px] px-3.5 inline-flex items-center rounded-full border border-[#DCE4F2] bg-white text-sm text-[#0F1B3D] hover:border-blue-900 hover:text-blue-900 transition-colors"
+            className="min-h-[44px] px-4 inline-flex items-center rounded-full border border-[#DCE4F2] bg-white text-[15px] text-[#0F1B3D] hover:border-blue-900 hover:text-blue-900 transition-colors"
           >
             {item.label}
           </button>

@@ -1,9 +1,11 @@
 'use client';
 
 import { useState, useMemo } from 'react';
+import { flushSync } from 'react-dom';
 import Link from 'next/link';
 import { Home as HomeIcon, TrendingDown, Sparkles } from 'lucide-react';
 import PropertyCardCompact from './PropertyCardCompact';
+import { runSortTransition } from '@/lib/sortTransition';
 import type { Property } from '@/lib/firestore';
 
 interface PropertyTabsSectionProps {
@@ -22,6 +24,21 @@ const TABS: { id: TabId; label: string; icon: React.ElementType }[] = [
 
 export default function PropertyTabsSection({ initialProperties, totalCount }: PropertyTabsSectionProps) {
   const [activeTab, setActiveTab] = useState<TabId>('all');
+  // ตั้งชื่อการ์ดให้เบราว์เซอร์จับคู่เฉพาะตอนกำลังเรียงใหม่
+  const [sorting, setSorting] = useState(false);
+
+  const selectTab = (tab: TabId) => {
+    if (tab === activeTab) return;
+    flushSync(() => setSorting(true));
+    const animated = runSortTransition(
+      () => flushSync(() => setActiveTab(tab)),
+      () => setSorting(false),
+    );
+    if (!animated) {
+      setActiveTab(tab);
+      setSorting(false);
+    }
+  };
 
   const filteredProperties = useMemo(() => {
     let filtered = [...initialProperties];
@@ -63,24 +80,22 @@ export default function PropertyTabsSection({ initialProperties, totalCount }: P
   }), [initialProperties]);
 
   return (
-    <section className="py-4 sm:py-6 bg-white">
-      <div className="max-w-7xl mx-auto px-4">
+    <section className="bg-white py-14 sm:py-20">
+      <div className="mx-auto max-w-[1240px] px-5 sm:px-8">
 
         {/* Section Header with Tabs */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
-          <div className="flex items-center gap-2">
-            <span className="w-1 h-5 bg-blue-600 rounded-full" />
-            <h2 className="text-lg font-bold text-slate-900">ทรัพย์แนะนำ</h2>
-          </div>
+        <div className="mb-7 flex flex-col gap-4 sm:mb-9 sm:flex-row sm:items-center sm:justify-between">
+          <h2 className="m-0 text-[clamp(26px,3.1vw,38px)] font-medium leading-[1.3] tracking-[-0.015em] text-ink">ทรัพย์แนะนำ</h2>
 
-          {/* Tab Navigation - Visible on all screens with horizontal scroll on mobile */}
-          <div className="flex items-center gap-1.5 bg-slate-100 p-1.5 rounded-xl overflow-x-auto scrollbar-hide">
+          {/* Tab Navigation */}
+          <div className="flex items-center gap-1 rounded bg-mist p-1">
             {TABS.map((tab) => (
               <button
                 key={tab.id}
-                onClick={() => setActiveTab(tab.id)}
-                className={`flex w-1/3 items-center justify-center gap-1.5 px-4 py-2 text-sm font-medium rounded-lg transition-all duration-200 shrink-0 min-h-[44px] ${activeTab === tab.id
-                  ? 'bg-blue-900 text-white font-semibold shadow-md'
+                onClick={() => selectTab(tab.id)}
+                aria-pressed={activeTab === tab.id}
+                className={`flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap px-2 py-2 text-sm sm:px-4 font-medium rounded-[3px] transition-all duration-200 min-h-[44px] ${activeTab === tab.id
+                  ? 'bg-blue-900 text-white font-semibold'
                   : 'text-slate-600 hover:text-blue-900 hover:bg-white/70'
                   }`}
               >
@@ -101,11 +116,9 @@ export default function PropertyTabsSection({ initialProperties, totalCount }: P
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3 sm:gap-4">
           {filteredProperties.length > 0 ? (
             filteredProperties.slice(0, 12).map((property) => (
-              <PropertyCardCompact
-                key={property.id}
-                property={property}
-                isNew={activeTab === 'new'}
-              />
+              <div key={property.id} style={sorting ? { viewTransitionName: `home-card-${property.id}` } : undefined}>
+                <PropertyCardCompact property={property} isNew={activeTab === 'new'} />
+              </div>
             ))
           ) : (
             <div className="col-span-full flex flex-col items-center justify-center py-16 text-slate-500">
@@ -119,10 +132,10 @@ export default function PropertyTabsSection({ initialProperties, totalCount }: P
         </div>
 
         {/* Load More */}
-        <div className="mt-6 text-center">
+        <div className="mt-10 text-center">
           <Link
             href="/properties"
-            className="inline-flex items-center gap-2 px-8 py-3.5 rounded-xl bg-blue-900 text-white text-sm font-semibold hover:bg-blue-800 hover:shadow-lg transition-all duration-200 min-h-[48px]"
+            className="inline-flex min-h-[52px] items-center rounded border border-blue-900 px-7 text-base font-semibold text-blue-900 no-underline transition-colors duration-200 hover:bg-mist"
           >
             ดูทรัพย์ทั้งหมด ({totalCount}+)
           </Link>

@@ -4,6 +4,7 @@ import { useState, useEffect, memo } from 'react';
 import Link from 'next/link';
 import { MapPin, Heart, Bed, Bath, Maximize2 } from 'lucide-react';
 import { isFavorite, toggleFavorite } from '@/lib/favorites';
+import { popIcon } from '@/lib/popIcon';
 import { formatPriceShort } from '@/lib/priceFormat';
 import { getCloudinaryThumbUrl } from '@/lib/cloudinary';
 import { getPropertyLabel } from '@/constants/propertyTypes';
@@ -56,8 +57,9 @@ function PropertyCardCompact({ property, featured = false, hotDeal = false, isNe
   const areaSqWa = property.area != null && Number(property.area) > 0 ? (Number(property.area) / 4).toFixed(0) : null;
   const installmentPerMonth = isInstallment && property.price != null && Number(property.price) > 0 ? Math.round(Number(property.price) / 120) : null;
 
-  const handleFavorite = () => {
+  const handleFavorite = (event: React.MouseEvent<HTMLButtonElement>) => {
     setFavorited(toggleFavorite(propertyId));
+    popIcon(event.currentTarget);
   };
 
   const propertyPath = generatePropertySlug(property)
@@ -91,7 +93,7 @@ function PropertyCardCompact({ property, featured = false, hotDeal = false, isNe
       } ${hotDeal ? 'ring-2 ring-amber-400' : ''}`}
     >
       <div className="relative aspect-[4/3] overflow-hidden bg-slate-100 shrink-0">
-        <Link href={propertyPath} className="block absolute inset-0" aria-label={`ดูรายละเอียด${titleText}`}>
+        <Link href={propertyPath} className="block absolute inset-0">
           <OptimizedImage
             src={getCloudinaryThumbUrl(coverImage) || coverImage}
             alt={titleText}
@@ -160,12 +162,12 @@ function PropertyCardCompact({ property, featured = false, hotDeal = false, isNe
         {/* Availability Badge */}
         <div className="flex items-center gap-2 mb-2.5">
           {property.availability === 'available' ? (
-            <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-600">
+            <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700">
               <span className="w-2 h-2 rounded-full bg-emerald-500" />
               ว่าง
             </span>
           ) : (
-            <span className="inline-flex items-center gap-1 text-xs font-medium text-amber-600">
+            <span className="inline-flex items-center gap-1 text-xs font-medium text-amber-700">
               <span className="w-2 h-2 rounded-full bg-amber-500" />
               ติดจอง
             </span>

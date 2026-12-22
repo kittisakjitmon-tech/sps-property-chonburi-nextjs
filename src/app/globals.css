@@ -10,6 +10,12 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-prompt), sans-serif;
   --font-mono: var(--font-geist-mono);
+  /* หน้าแรก: กรมท่าเข้ม พื้นหมอก ไฟหน้าต่าง */
+  --color-ink: #0a1b45;
+  --color-mist: #eef2f9;
+  --color-lamp: #facc15;
+  --color-slate-ink: #4a5878;
+  --color-hairline: #dce4f2;
 }
 
 body {
@@ -67,21 +73,260 @@ a, button {
   -webkit-overflow-scrolling: touch;
 }
 
-/* Show partial next card indicator */
-@media (hover: hover) {
-  .scrollbar-hide::after {
-    content: '';
-    position: absolute;
-    right: 0;
-    top: 0;
-    bottom: 0;
-    width: 40px;
-    background: linear-gradient(to right, transparent, rgba(255,255,255,0.8));
-    pointer-events: none;
-  }
-}
-
 /* Dense grid gap */
 .grid-gap-dense {
   gap: 0.5rem;
+}
+
+/* ── หน้าแรก: แบนเนอร์เรียงเป็นวง (CSS 3D) ── */
+
+/* จอเล็ก: เต็มความกว้าง ปัดตามนิ้ว  จอใหญ่: ใบกลางเต็มใบ ใบข้างเอียงเข้าหาคนดู */
+.banner {
+  --gap: 100%;
+  --tilt: 0deg;
+  --depth: 0px;
+  --play: 7s;
+  overflow: hidden;
+}
+
+.banner-stage {
+  position: relative;
+  width: 100%;
+  margin-inline: auto;
+  aspect-ratio: var(--ratio);
+  touch-action: pan-y;
+}
+
+.banner-slide {
+  /* --o ระยะจากใบกลาง, --drag ระยะที่กำลังลาก, --c จำกัดไว้ที่ใบข้าง, --d ความไกล 0–1 */
+  --p: calc(var(--o) + var(--drag, 0));
+  --c: clamp(-1, var(--p), 1);
+  --d: max(var(--c), -1 * var(--c));
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: #16295c;
+  transform:
+    translateX(calc(var(--p) * var(--gap)))
+    translateZ(calc(var(--d) * var(--depth)))
+    rotateY(calc(var(--c) * var(--tilt)));
+  transition: transform 0.75s cubic-bezier(0.22, 0.8, 0.2, 1), opacity 0.4s ease-out;
+}
+
+.banner-slide::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: #0a1b45;
+  opacity: calc(var(--d) * 0.55);
+  transition: opacity 0.75s ease-out;
+  pointer-events: none;
+}
+
+.banner-slide[data-far] {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.banner-stage[data-dragging] .banner-slide,
+.banner-stage[data-dragging] .banner-slide::after {
+  transition: none;
+}
+
+@media (min-width: 768px) {
+  .banner {
+    --gap: 88%;
+    --tilt: -26deg;
+    --depth: -190px;
+    padding-top: 24px;
+  }
+
+  .banner-stage {
+    /* สูงพอดีจอแรก ให้เห็นกล่องค้นหาโดยไม่ต้องเลื่อน */
+    width: min(82vw, 1180px, max(620px, calc((100svh - 400px) * var(--ratio))));
+    perspective: 1500px;
+  }
+
+  .banner-slide {
+    border-radius: 4px;
+  }
+
+  .banner-slide:not([aria-hidden='true']) {
+    cursor: grab;
+  }
+
+  .banner-slide[aria-hidden='true'] {
+    cursor: pointer;
+  }
+
+  .banner-stage[data-dragging] .banner-slide {
+    cursor: grabbing;
+  }
+}
+
+.banner-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding-top: 4px;
+}
+
+.banner-button {
+  display: flex;
+  width: 44px;
+  height: 44px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  color: #c9d5f2;
+}
+
+.banner-button:hover {
+  background: rgb(255 255 255 / 0.12);
+  color: #ffffff;
+}
+
+.banner-dot {
+  display: flex;
+  height: 44px;
+  align-items: center;
+  padding-inline: 5px;
+}
+
+.banner-dot > span {
+  display: block;
+  width: 14px;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: rgb(255 255 255 / 0.32);
+  transition: width 0.4s cubic-bezier(0.22, 0.8, 0.2, 1);
+}
+
+.banner-dot:hover > span {
+  background: rgb(255 255 255 / 0.6);
+}
+
+.banner-dot[aria-current] > span {
+  width: 44px;
+}
+
+.banner-dot i {
+  display: block;
+  height: 100%;
+  background: #facc15;
+  transform-origin: left;
+  animation: banner-play var(--play) linear both;
+}
+
+.banner[data-paused] .banner-dot i,
+.banner:focus-within:has(:focus-visible) .banner-dot i,
+.banner:has(.banner-stage[data-dragging]) .banner-dot i {
+  animation-play-state: paused;
+}
+
+@media (hover: hover) {
+  .banner-stage:hover ~ .banner-controls .banner-dot i {
+    animation-play-state: paused;
+  }
+}
+
+.banner-button:focus-visible,
+.banner-dot:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: -4px;
+}
+
+@keyframes banner-play {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+/* ── หน้าแรก: ฉากหมู่บ้าน 3 มิติแบบตรึงจอ ── */
+.estate-track {
+  height: calc(100svh - 61px + 75svh);
+}
+
+.estate-track[data-mode='still'] {
+  height: auto;
+}
+
+.estate-stage {
+  position: sticky;
+  top: 61px;
+  height: calc(100svh - 61px);
+  min-height: 560px;
+}
+
+/* ม่านกรมท่าทับขอบโมเดล ให้หัวข้ออ่านชัดและขอบล่างกลืนกับพื้น */
+.estate-veil {
+  background:
+    linear-gradient(180deg, #0a1b45 0%, rgb(10 27 69 / 0.9) 24%, rgb(10 27 69 / 0) 46%),
+    linear-gradient(0deg, #0a1b45 0%, rgb(10 27 69 / 0.85) 16%, rgb(10 27 69 / 0) 34%);
+}
+
+@media (min-width: 1024px) {
+  .estate-veil {
+    background:
+      linear-gradient(90deg, #0a1b45 0%, rgb(10 27 69 / 0.9) 24%, rgb(10 27 69 / 0) 56%),
+      linear-gradient(0deg, #0a1b45 0%, rgb(10 27 69 / 0.8) 12%, rgb(10 27 69 / 0) 30%),
+      linear-gradient(180deg, #0a1b45 0%, rgb(10 27 69 / 0) 18%);
+  }
+}
+
+.estate-pin:hover .estate-pin-tag,
+.estate-pin:focus-visible .estate-pin-tag {
+  background: #facc15;
+  color: #0a1b45;
+}
+
+.estate-pin:hover .estate-pin-tag span,
+.estate-pin:focus-visible .estate-pin-tag span {
+  color: #0a1b45;
+}
+
+.estate-pin:focus-visible {
+  outline: none;
+}
+
+.estate-pin:focus-visible .estate-pin-tag {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+}
+
+/* รูปทรัพย์ขยายช้า ๆ เมื่อชี้ */
+.tile-zoom {
+  transition: transform 0.9s cubic-bezier(0.2, 0.7, 0.1, 1);
+}
+
+.group:hover .tile-zoom {
+  transform: scale(1.04);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .group:hover .tile-zoom {
+    transform: none;
+  }
+}
+
+/* ── แท็บ "ทรัพย์แนะนำ": การ์ดย้ายไปตำแหน่งใหม่เมื่อเปลี่ยนการเรียง (View Transitions ของเบราว์เซอร์) ── */
+html[data-sorting] {
+  view-transition-name: none;
+}
+
+html[data-sorting]::view-transition-group(*) {
+  animation-duration: 0.45s;
+  animation-timing-function: cubic-bezier(0.22, 0.8, 0.2, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .banner-slide,
+  .banner-slide::after {
+    transition: none;
+  }
+
+  .banner-dot i {
+    animation: none;
+  }
 }

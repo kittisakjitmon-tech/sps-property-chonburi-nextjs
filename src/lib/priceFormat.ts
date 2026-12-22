@@ -2,8 +2,8 @@
  * Price formatting แบบปิดตัวเลข (privacy-first)
  *
  * ข้อกำหนดธุรกิจ: ราคาที่แสดงบนหน้าเว็บต้องไม่โชว์ตัวเลขเต็มและไม่ใช้คำว่า "สอบถามราคา"
- * แต่ให้แสดงเป็นค่าประมาณ เช่น 2,200,000 → "2.2xx ล้านบาท", 850,000 → "8.5xx แสนบาท",
- * 15,000/เดือน → "1.5xx หมื่นบาท/เดือน" ทุกหน้าเหมือนกัน
+ * แต่ให้แสดงเป็นค่าประมาณ เช่น 2,200,000 → "2.xx ล้านบาท", 850,000 → "8.xx แสนบาท",
+ * 15,000/เดือน → "1.xx หมื่นบาท/เดือน" ทุกหน้าเหมือนกัน
  */
 export const PRICE_ON_REQUEST = 'สอบถามราคา';
 
@@ -12,15 +12,9 @@ function isRentalListing(isRentalOrListingType?: boolean | string): boolean {
     (typeof isRentalOrListingType === 'string' && isRentalOrListingType.toLowerCase() === 'rent');
 }
 
-/**
- * ตัดทศนิยมตำแหน่งเดียวแบบไม่ปัดขึ้น แล้วปิดหลักที่เหลือ (1,999,999 → 1.9xx)
- * ถ้าทศนิยมตำแหน่งแรกเป็น 0 ให้ปิดทั้งหมด (1,050,000 → 1.xxx ไม่ใช่ 1.0xx)
- */
-function maskOneDecimal(value: number): string {
-  const tenths = Math.floor(value * 10);
-  const whole = Math.floor(tenths / 10);
-  const digit = tenths % 10;
-  return digit === 0 ? `${whole}.xxx` : `${whole}.${digit}xx`;
+/** เหลือเฉพาะเลขหน้าจุด แล้วปิดหลักที่เหลือ ไม่ปัดขึ้น (2,200,000 → 2.xx, 1,999,999 → 1.xx) */
+function maskWhole(value: number): string {
+  return `${Math.floor(value)}.xx`;
 }
 
 interface MaskedMagnitude {
@@ -30,23 +24,19 @@ interface MaskedMagnitude {
 
 /**
  * ปิดหลักท้ายของจำนวนเงินโดยคงหลักนำไว้
- * 2,200,000 → { value: "2.2xx", unit: "ล้าน" }
- * 1,999,999 → { value: "1.9xx", unit: "ล้าน" }
- * 1,050,000 → { value: "1.xxx", unit: "ล้าน" }
- * 12,500,000 → { value: "12.xxx", unit: "ล้าน" }
- * 850,000 → { value: "8.5xx", unit: "แสน" }
- * 15,000 → { value: "1.5xx", unit: "หมื่น" }
- * 9,500 → { value: "9.xxx", unit: "พัน" }
+ * 2,200,000 → { value: "2.xx", unit: "ล้าน" }
+ * 1,999,999 → { value: "1.xx", unit: "ล้าน" }
+ * 1,050,000 → { value: "1.xx", unit: "ล้าน" }
+ * 12,500,000 → { value: "12.xx", unit: "ล้าน" }
+ * 850,000 → { value: "8.xx", unit: "แสน" }
+ * 15,000 → { value: "1.xx", unit: "หมื่น" }
+ * 9,500 → { value: "9.xx", unit: "พัน" }
  */
 function maskedMagnitude(amount: number): MaskedMagnitude {
-  if (amount >= 1_000_000) {
-    const millions = amount / 1_000_000;
-    if (millions >= 10) return { value: `${Math.floor(millions)}.xxx`, unit: 'ล้าน' };
-    return { value: maskOneDecimal(millions), unit: 'ล้าน' };
-  }
-  if (amount >= 100_000) return { value: maskOneDecimal(amount / 100_000), unit: 'แสน' };
-  if (amount >= 10_000) return { value: maskOneDecimal(amount / 10_000), unit: 'หมื่น' };
-  if (amount >= 1_000) return { value: `${Math.floor(amount / 1_000)}.xxx`, unit: 'พัน' };
+  if (amount >= 1_000_000) return { value: maskWhole(amount / 1_000_000), unit: 'ล้าน' };
+  if (amount >= 100_000) return { value: maskWhole(amount / 100_000), unit: 'แสน' };
+  if (amount >= 10_000) return { value: maskWhole(amount / 10_000), unit: 'หมื่น' };
+  if (amount >= 1_000) return { value: maskWhole(amount / 1_000), unit: 'พัน' };
   if (amount >= 100) return { value: `${Math.floor(amount / 100)}xx`, unit: 'บาท' };
   return { value: 'xxx', unit: 'บาท' };
 }
@@ -58,7 +48,17 @@ function toAmount(price: number | string | null | undefined): number | null {
   return amount;
 }
 
-/** ราคาแบบเต็มพร้อมหน่วย เช่น "2.2xx ล้านบาท", "1.5xx หมื่นบาท/เดือน" */
+/** แสดงช่วงราคาเฉพาะเมื่อปิดตัวเลขแล้วยังต่างกัน (กัน "1.xx – 1.xx ล้าน") */
+export function hasMaskedPriceRange(
+  min: number | string | null | undefined,
+  max: number | string | null | undefined
+): boolean {
+  const low = toAmount(min);
+  const high = toAmount(max);
+  return low != null && high != null && high > low && formatMaskedPrice(low) !== formatMaskedPrice(high);
+}
+
+/** ราคาแบบเต็มพร้อมหน่วย เช่น "2.xx ล้านบาท", "1.xx หมื่นบาท/เดือน" */
 export function formatMaskedPrice(
   price: number | string | null | undefined,
   isRentalOrListingType?: boolean | string
@@ -70,7 +70,7 @@ export function formatMaskedPrice(
   return isRentalListing(isRentalOrListingType) ? `${base}/เดือน` : base;
 }
 
-/** ราคาแบบสั้นสำหรับการ์ด/ป้าย เช่น "฿2.2xx ล้าน", "฿1.5xx หมื่น/เดือน" */
+/** ราคาแบบสั้นสำหรับการ์ด/ป้าย เช่น "฿2.xx ล้าน", "฿1.xx หมื่น/เดือน" */
 export function formatMaskedPriceShort(
   price: number | string | null | undefined,
   isRentalOrListingType?: boolean | string
@@ -125,4 +125,36 @@ export function maskDigits(value: number | string | null | undefined): string {
   const masked = digits.slice(0, 2) + 'x'.repeat(digits.length - 2);
   const sign = amount < 0 ? '-' : '';
   return `${sign}${groupMaskedDigits(masked)}`;
+}
+
+// ตัวเลขทศนิยมแบบ 2.2, 2.25, 2.2x, 2.x ("2 .49" ที่พิมพ์เว้นวรรคก็นับ)
+const DECIMAL = String.raw`(\d{1,3})[ \t]?\.(?:\d{1,3}[xX]*|[xX]+)`;
+// ใช้กลุ่มนำหน้าแทน lookbehind เพราะ iOS ก่อน 16.4 ไม่รองรับ
+const MILLION_PRICE = new RegExp(
+  String.raw`(^|[^\d.,])${DECIMAL}(?:([ \t]*[-–~][ \t]*)${DECIMAL})?(?=[ \t]*\.?[ \t]*(?:ล้าน|ลบ(?![ก-๙])))`,
+  'g'
+);
+const PARTLY_MASKED_DECIMAL = /(^|[^\d.,])(\d{1,3})\.\d*[xX]+(?![\da-zA-Z]|[ \t]*\d)/g;
+const FULL_MILLIONS = /(^|[^\d.,])(\d{1,3})((?:,\d{3}){2,})\d?(?![\d,])/g;
+
+/**
+ * ปิดราคาที่พิมพ์ไว้ในข้อความประกาศให้เป็นแบบเดียวกับป้ายราคา
+ * "2.25 ลบ" → "2.xx ลบ", "1.6x–1.9x ล้าน" → "1.xx ล้าน", "2,262,000 บาท" → "2,xxx,xxx บาท"
+ * ไม่แตะส่วนลด ค่าธรรมเนียม หรือขนาดพื้นที่ ยกเว้นจำนวนที่ตรงกับราคาทรัพย์ใน knownPrices
+ */
+export function maskPricesInText(text: string, knownPrices: Array<number | null | undefined> = []): string {
+  let masked = text
+    .replace(MILLION_PRICE, (_match, before: string, low: string, dash?: string, high?: string) =>
+      high == null || high === low ? `${before}${low}.xx` : `${before}${low}.xx${dash}${high}.xx`)
+    .replace(PARTLY_MASKED_DECIMAL, '$1$2.xx')
+    .replace(FULL_MILLIONS, (_match, before: string, head: string, rest: string) => before + head + rest.replace(/\d/g, 'x'));
+  for (const price of knownPrices) {
+    if (price == null || !(price >= 1_000)) continue;
+    const [head, ...rest] = Math.round(price).toLocaleString('en-US').split(',');
+    const exact = new RegExp(`(^|[^\\d.,])(?:${[head, ...rest].join(',')}|${head}${rest.join('')})(?![\\d,])`, 'g');
+    // ต่ำกว่าล้านเหลือแค่หลักแรก (730,000 → 7xx,xxx) ให้ตรงกับป้าย 7.xx แสน
+    const maskedHead = rest.length === 1 ? head[0] + 'x'.repeat(head.length - 1) : head;
+    masked = masked.replace(exact, `$1${[maskedHead, ...rest.map(() => 'xxx')].join(',')}`);
+  }
+  return masked;
 }

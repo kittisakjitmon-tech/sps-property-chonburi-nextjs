@@ -9,7 +9,7 @@ import { getCloudinaryThumbUrl, isValidImageUrl } from '@/lib/cloudinary';
 import { getPropertyPath } from '@/lib/propertySlug';
 import { formatPriceShort } from '@/lib/priceFormat';
 import { getPropertyLabel } from '@/constants/propertyTypes';
-import type { Property } from '@/lib/firestore';
+import { toPublicProperty, type Property } from '@/lib/firestore';
 
 interface RelatedPropertiesProps {
   currentPropertyId: string;
@@ -42,7 +42,7 @@ export default function RelatedProperties({ currentPropertyId, district, type }:
             snap1.forEach((doc) => {
               if (!seen.has(doc.id)) {
                 seen.add(doc.id);
-                items.push({ id: doc.id, ...doc.data() } as Property);
+                items.push(toPublicProperty({ id: doc.id, ...doc.data() }));
               }
             });
           } catch (e) {
@@ -63,7 +63,7 @@ export default function RelatedProperties({ currentPropertyId, district, type }:
             snap2.forEach((doc) => {
               if (!seen.has(doc.id) && items.length < 3) {
                 seen.add(doc.id);
-                items.push({ id: doc.id, ...doc.data() } as Property);
+                items.push(toPublicProperty({ id: doc.id, ...doc.data() }));
               }
             });
           } catch (e) {
@@ -83,7 +83,7 @@ export default function RelatedProperties({ currentPropertyId, district, type }:
             snap3.forEach((doc) => {
               if (!seen.has(doc.id) && items.length < 3) {
                 seen.add(doc.id);
-                items.push({ id: doc.id, ...doc.data() } as Property);
+                items.push(toPublicProperty({ id: doc.id, ...doc.data() }));
               }
             });
           } catch (e) {

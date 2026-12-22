@@ -18,6 +18,7 @@ import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
 // Re-export Timestamp for convenience
 export { Timestamp };
 import { db, storage } from "./firebase";
+import { maskPricesInText } from "./priceFormat";
 
 // Types
 export interface Property {
@@ -141,6 +142,21 @@ export function serializeProperty<T extends Record<string, any>>(data: T): T {
   return result as T;
 }
 
+/** แปลงเอกสารทรัพย์สำหรับหน้าเว็บ: ปิดราคาที่พิมพ์ไว้ในชื่อ รายละเอียด และชื่อแบบบ้าน */
+export function toPublicProperty(data: Record<string, any>): Property {
+  const property = serializeProperty(data) as Property;
+  const variants = Array.isArray(property.variants) ? property.variants : null;
+  const prices = [property.price, property.priceMax, ...(variants ?? []).flatMap((v) => [v.price, v.priceMax])]
+    .map((price) => (price == null ? null : Number(price)));
+  const mask = (text: string) => maskPricesInText(text, prices);
+  return {
+    ...property,
+    ...(property.title ? { title: mask(property.title) } : {}),
+    ...(property.description ? { description: mask(property.description) } : {}),
+    ...(variants ? { variants: variants.map((v) => (v.label ? { ...v, label: mask(v.label) } : v)) } : {}),
+  };
+}
+
 // ─── Properties ───────────────────────────────────────────────────────────────
 
 export async function getPropertiesOnce(includeHidden = false, throwOnError = false): Promise<Property[]> {
@@ -156,7 +172,7 @@ export async function getPropertiesOnce(includeHidden = false, throwOnError = fa
 
     const snapshot = await getDocs(q);
     return snapshot.docs.map((doc) =>
-      serializeProperty({
+      toPublicProperty({
         id: doc.id,
         ...doc.data(),
       })
@@ -179,7 +195,7 @@ export async function getRecentProperties(limitCount = 6): Promise<Property[]> {
     );
     const snapshot = await getDocs(q);
     return snapshot.docs.map((doc) =>
-      serializeProperty({
+      toPublicProperty({
         id: doc.id,
         ...doc.data(),
       })
@@ -220,7 +236,7 @@ export async function getPropertyById(id: string): Promise<Property | null> {
     const docRef = doc(db, "properties", id);
     const docSnap = await getDoc(docRef);
     if (!docSnap.exists()) return null;
-    return serializeProperty({ id: docSnap.id, ...docSnap.data() }) as Property;
+    return toPublicProperty({ id: docSnap.id, ...docSnap.data() }) as Property;
   } catch (error) {
     console.error("Error fetching property:", error);
     return null;
@@ -234,7 +250,7 @@ export async function getPropertyBySlug(slug: string): Promise<Property | null> 
     const snapshot = await getDocs(q);
     if (snapshot.empty) return null;
     const doc = snapshot.docs[0];
-    return { id: doc.id, ...doc.data() } as Property;
+    return toPublicProperty({ id: doc.id, ...doc.data() });
   } catch (error) {
     console.error("Error fetching property by slug:", error);
     return null;
@@ -254,7 +270,7 @@ export async function getFeaturedProperties(limitCount = 4): Promise<Property[]>
     );
     const snapshot = await getDocs(q);
     const allProperties = snapshot.docs.map((doc) =>
-      serializeProperty({
+      toPublicProperty({
         id: doc.id,
         ...doc.data(),
       })

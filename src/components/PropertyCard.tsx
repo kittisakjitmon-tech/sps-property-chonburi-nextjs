@@ -4,7 +4,7 @@ import { useState, useEffect, memo } from 'react';
 import Link from 'next/link';
 import { MapPin, Heart, Bed, Bath, Maximize2 } from 'lucide-react';
 import { isFavorite, toggleFavorite } from '@/lib/favorites';
-import { formatPriceShort } from '@/lib/priceFormat';
+import { formatPriceShort, hasMaskedPriceRange } from '@/lib/priceFormat';
 import { propertyGroupBadge } from '@/lib/propertyGroups';
 import { getCloudinaryThumbUrl } from '@/lib/cloudinary';
 import { getPropertyLabel } from '@/constants/propertyTypes';
@@ -88,7 +88,7 @@ function PropertyCard({ property, home = false }: PropertyCardProps) {
             {property.hotDeal && <div className="text-amber-300 text-[10px] font-bold uppercase tracking-wide mb-0.5">ราคาพิเศษ</div>}
             <div className="text-white font-bold text-lg leading-tight">
               {formatPriceShort(property.price, listingType === 'rent', property.showPrice !== false)}
-              {property.priceMax != null && property.priceMax > property.price && <span className="font-semibold"> – {formatPriceShort(property.priceMax, listingType === 'rent', property.showPrice !== false)}</span>}
+              {hasMaskedPriceRange(property.price, property.priceMax) && <span className="font-semibold"> – {formatPriceShort(property.priceMax, listingType === 'rent', property.showPrice !== false)}</span>}
             </div>
             {property.showPrice !== false && installmentPerMonth != null && (
               <div className="text-white/90 text-xs mt-0.5">≈ ฿{installmentPerMonth.toLocaleString('th-TH')}/เดือน</div>

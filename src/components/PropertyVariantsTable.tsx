@@ -1,5 +1,5 @@
 import { getPropertyLabel } from '@/constants/propertyTypes';
-import { formatPriceShort } from '@/lib/priceFormat';
+import { formatPriceShort, hasMaskedPriceRange } from '@/lib/priceFormat';
 import type { PropertyVariantItem } from '@/lib/propertyGroups';
 
 interface PropertyVariantsTableProps {
@@ -36,7 +36,7 @@ export default function PropertyVariantsTable({ variants, isRental }: PropertyVa
                 </th>
                 <td className="px-3 py-2 whitespace-nowrap font-semibold text-orange-700">
                   {v.price != null ? formatPriceShort(v.price, isRental) : '—'}
-                  {v.priceMax != null && v.price != null && v.priceMax > v.price && ` – ${formatPriceShort(v.priceMax, isRental)}`}
+                  {hasMaskedPriceRange(v.price, v.priceMax) && ` – ${formatPriceShort(v.priceMax, isRental)}`}
                 </td>
                 <td className="px-3 py-2">{dash(v.bedrooms)}</td>
                 <td className="px-3 py-2">{dash(v.bathrooms)}</td>

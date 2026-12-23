@@ -63,9 +63,10 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
 
   const extra = property as typeof property & { displayId?: string; propertyId?: string; locationDisplay?: string };
   const isRental = property.isRental || property.listingType === 'rent';
+  const isInstallment = property.subListingType === 'installment_only' || property.directInstallment;
   const typeLabel = getPropertyLabel(property.type || property.propertyType || '') || 'อสังหาริมทรัพย์';
   const title = property.title || typeLabel;
-  const price = Number(property.price) > 0 ? formatMaskedPriceShort(property.price, isRental) : 'สอบถามราคา';
+  const price = Number(property.price) > 0 ? formatMaskedPriceShort(property.price, isRental && !isInstallment) : 'สอบถามราคา';
   const location = extra.locationDisplay || getLocationString(property.location) || property.province || 'ชลบุรี';
   const facts = [
     property.bedrooms != null && `${property.bedrooms} ห้องนอน`,
@@ -77,7 +78,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
 
   const [regular, bold] = await Promise.all([loadFont(400), loadFont(700)]);
   const text = {
-    badge: ogTextImage(bold, isRental ? 'ให้เช่า' : 'ขาย', { size: 26, color: NAVY, maxWidth: 200, lineHeight: 1.5 }),
+    badge: ogTextImage(bold, isInstallment ? 'ผ่อนตรง' : isRental ? 'ให้เช่า' : 'ขาย', { size: 26, color: NAVY, maxWidth: 200, lineHeight: 1.5 }),
     type: ogTextImage(regular, typeLabel, { size: 24, color: 'white', maxWidth: TEXT_WIDTH - 160, lineHeight: 1.5 }),
     title: ogTextImage(bold, title, { size: 42, color: 'white', maxWidth: TEXT_WIDTH, maxLines: 3, lineHeight: 1.35 }),
     price: ogTextImage(bold, price, { size: 56, color: YELLOW, maxWidth: TEXT_WIDTH, lineHeight: 1.3 }),

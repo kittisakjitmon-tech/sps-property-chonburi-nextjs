@@ -20,6 +20,12 @@ export { Timestamp };
 import { db, storage } from "./firebase";
 import { maskPricesInText } from "./priceFormat";
 
+/**
+ * ฉบับสาธารณะของทรัพย์: ราคาเป็นค่ากลางของช่วง ไม่มีค่าคอม เขียนโดย Cloud Function `onPropertyWritten` ในรีโปหลังบ้าน
+ * ส่วน "properties" เก็บราคาจริงและอ่านได้เฉพาะทีมงาน หน้าเว็บนี้จึงห้ามอ่านจากที่นั่น
+ */
+const PUBLIC_PROPERTIES = "public_properties";
+
 // Types
 export interface Property {
   id: string;
@@ -170,7 +176,7 @@ export function toPublicProperty(data: Record<string, any>): Property {
 
 export async function getPropertiesOnce(includeHidden = false, throwOnError = false): Promise<Property[]> {
   try {
-    const propertiesRef = collection(db, "properties");
+    const propertiesRef = collection(db, PUBLIC_PROPERTIES);
     const q = includeHidden
       ? query(propertiesRef, orderBy("createdAt", "desc"))
       : query(
@@ -197,7 +203,7 @@ export async function getPropertiesOnce(includeHidden = false, throwOnError = fa
 export async function getRecentProperties(limitCount = 6): Promise<Property[]> {
   try {
     const q = query(
-      collection(db, "properties"),
+      collection(db, PUBLIC_PROPERTIES),
       where("status", "==", "available"),
       orderBy("createdAt", "desc"),
       limit(limitCount)
@@ -218,7 +224,7 @@ export async function getRecentProperties(limitCount = 6): Promise<Property[]> {
 /** นับจำนวนทรัพย์ที่ประกาศอยู่ โดยไม่ดึงเอกสารทั้งหมด (aggregation query) */
 export async function getPropertiesCount(): Promise<number> {
   try {
-    const q = query(collection(db, "properties"), where("status", "==", "available"));
+    const q = query(collection(db, PUBLIC_PROPERTIES), where("status", "==", "available"));
     const snapshot = await getCountFromServer(q);
     return snapshot.data().count;
   } catch (error) {
@@ -229,14 +235,14 @@ export async function getPropertiesCount(): Promise<number> {
 
 /** คืน null เฉพาะเมื่อไม่มีทรัพย์นี้จริง ถ้าอ่านไม่สำเร็จจะโยน error ไม่ให้หน้าทรัพย์กลายเป็น 404 ชั่วคราวในสายตา Google */
 export async function getPropertyById(id: string): Promise<Property | null> {
-  const docSnap = await getDoc(doc(db, "properties", id));
+  const docSnap = await getDoc(doc(db, PUBLIC_PROPERTIES, id));
   if (!docSnap.exists()) return null;
   return toPublicProperty({ id: docSnap.id, ...docSnap.data() }) as Property;
 }
 
 export async function getPropertyBySlug(slug: string): Promise<Property | null> {
   try {
-    const propertiesRef = collection(db, "properties");
+    const propertiesRef = collection(db, PUBLIC_PROPERTIES);
     const q = query(propertiesRef, where("slug", "==", slug), limit(1));
     const snapshot = await getDocs(q);
     if (snapshot.empty) return null;
@@ -250,7 +256,7 @@ export async function getPropertyBySlug(slug: string): Promise<Property | null> 
 
 export async function getFeaturedProperties(limitCount = 4): Promise<Property[]> {
   try {
-    const propertiesRef = collection(db, "properties");
+    const propertiesRef = collection(db, PUBLIC_PROPERTIES);
     // Fetch available properties and filter featured in JS
     // This avoids needing a composite index for status + featured
     const q = query(

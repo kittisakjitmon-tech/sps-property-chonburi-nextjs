@@ -35,6 +35,8 @@ export default function PropertyCard({
 
   const listingType = property.listingType || (property.isRental ? 'rent' : 'sale');
   const isInstallment = property.subListingType === 'installment_only' || property.directInstallment;
+  // ผ่อนตรงบันทึกไว้เป็น "เช่า" แต่ราคาคือราคาบ้าน ไม่ใช่ค่าเช่าต่อเดือน
+  const isMonthly = listingType === 'rent' && !isInstallment;
   const badges = [
     isInstallment ? 'ผ่อนตรง' : listingType === 'rent' ? 'เช่า' : null,
     property.availability && property.availability !== 'available' ? 'ติดจอง' : null,
@@ -58,11 +60,11 @@ export default function PropertyCard({
 
   const price = (
     <>
-      {formatPriceShort(property.price, listingType === 'rent', showPrice)}
+      {formatPriceShort(property.price, isMonthly, showPrice)}
       {hasMaskedPriceRange(property.price, property.priceMax) && (
-        <span> – {formatPriceShort(property.priceMax, listingType === 'rent', showPrice)}</span>
+        <span> – {formatPriceShort(property.priceMax, isMonthly, showPrice)}</span>
       )}
-      {property.installment && <span className="ml-2 text-[0.72em] font-normal">≈ {property.installment} บาท/เดือน</span>}
+      {property.installment && <span className="block text-[0.72em] font-normal">ผ่อน {property.installment} บาท/เดือน</span>}
     </>
   );
 

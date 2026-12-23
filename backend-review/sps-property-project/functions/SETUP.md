@@ -23,7 +23,7 @@ Dependencies ที่ใช้:
 ใช้ Firebase Functions config เพื่อเก็บค่าลับ (ไม่ hardcode):
 
 ```bash
-firebase functions:config:set cloudinary.cloud_name="dhqvmo8dd" cloudinary.api_key="564937324254638" cloudinary.api_secret="ohgjDqMdhlV1AVHwg5D228bPOjU"
+firebase functions:config:set cloudinary.cloud_name="dhqvmo8dd" cloudinary.api_key="564937324254638" cloudinary.api_secret="<CLOUDINARY_API_SECRET>"
 ```
 
 **วิธีหา Cloudinary credentials:**

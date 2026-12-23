@@ -46,14 +46,15 @@ export async function generateMetadata({ params }: PropertyDetailPageProps): Pro
   const typeLabel = getPropertyLabel(property.type || property.propertyType || '') || 'อสังหาริมทรัพย์';
   const location = getLocationString(property.location) || property.province || 'ชลบุรี';
   const isRental = property.isRental || property.listingType === 'rent';
-  const listingLabel = isRental ? 'ให้เช่า' : 'ขาย';
+  const isInstallment = property.subListingType === 'installment_only' || property.directInstallment;
+  const listingLabel = isInstallment ? 'ผ่อนตรง' : isRental ? 'ให้เช่า' : 'ขาย';
   const title = property.title || `${listingLabel}${typeLabel} ${location}`;
   const facts = [
     `${listingLabel}${typeLabel} ${location}`,
     property.bedrooms != null ? `${property.bedrooms} ห้องนอน` : '',
     property.bathrooms != null ? `${property.bathrooms} ห้องน้ำ` : '',
     property.area > 0 ? `พื้นที่ ${Math.round(property.area / 4)} ตารางวา` : '',
-    property.price > 0 ? `ราคา ${formatMaskedPrice(property.price, isRental)}` : '',
+    property.price > 0 ? `ราคา ${formatMaskedPrice(property.price, isRental && !isInstallment)}` : '',
   ].filter(Boolean).join(' • ');
   const description = `${facts} ดูรูปภาพ รายละเอียด และนัดชมทรัพย์กับ SPS Property Solution`;
   const canonicalPath = getPropertyPath(property);

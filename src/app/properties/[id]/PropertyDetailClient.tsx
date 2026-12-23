@@ -16,7 +16,7 @@ import { isValidImageUrl } from '@/lib/cloudinary';
 import { isFavorite, toggleFavorite } from '@/lib/favorites';
 import type { Property } from '@/lib/firestore';
 import { popIcon } from '@/lib/popIcon';
-import { formatPrice, hasMaskedPriceRange, maskDigits } from '@/lib/priceFormat';
+import { DIRECT_INSTALLMENT_PER_BAHT, formatMonthlyRange, formatPrice, hasMaskedPriceRange } from '@/lib/priceFormat';
 import { getPropertyLocations, getPropertyVariants } from '@/lib/propertyGroups';
 import { getPropertyMapEmbed } from '@/lib/propertyMap';
 import { track } from '@/lib/track';
@@ -151,11 +151,11 @@ export default function PropertyDetailClient({ property }: { property: PropertyD
           <h1 className="m-0 mt-6 text-[clamp(23px,3vw,34px)] font-medium leading-[1.35] tracking-[-0.01em] text-pretty text-ink sm:mt-8"><ThaiText>{title}</ThaiText></h1>
           <p className="m-0 mt-2 flex items-start gap-1.5 text-slate-ink"><MapPin className="mt-1 h-4 w-4 shrink-0" aria-hidden="true" />{place}</p>
           <p className="m-0 mt-4 text-[clamp(26px,3vw,34px)] font-semibold leading-tight text-ink tabular-nums">
-            {formatPrice(property.price, isRental)}
-            {hasMaskedPriceRange(property.price, property.priceMax) && ` – ${formatPrice(property.priceMax, isRental)}`}
+            {formatPrice(property.price, isRental && !isInstallment)}
+            {hasMaskedPriceRange(property.price, property.priceMax) && ` – ${formatPrice(property.priceMax, isRental && !isInstallment)}`}
           </p>
           {isInstallment && property.price > 0 && (
-            <p className="m-0 mt-1 text-slate-ink">ผ่อนตรงประมาณ {maskDigits(Math.round(property.price / 120))} บาท/เดือน</p>
+            <p className="m-0 mt-1 text-slate-ink">ผ่อนตรงประมาณ {formatMonthlyRange(property.price, DIRECT_INSTALLMENT_PER_BAHT)} บาท/เดือน</p>
           )}
 
           {specs.length > 0 && (

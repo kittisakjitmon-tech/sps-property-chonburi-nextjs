@@ -10,7 +10,7 @@ import {
 import { getPropertyById } from '@/lib/firestore';
 import { doc, getDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
-import { formatPrice, formatPriceShort } from '@/lib/priceFormat';
+import { DIRECT_INSTALLMENT_PER_BAHT, formatMonthlyRange, formatPrice, formatPriceShort } from '@/lib/priceFormat';
 import { getPropertyLabel } from '@/constants/propertyTypes';
 import NeighborhoodData from '@/components/NeighborhoodData';
 import { getCloudinaryLargeUrl, getCloudinaryThumbUrl, isValidImageUrl } from '@/lib/cloudinary';
@@ -133,7 +133,7 @@ export default function SharePageClient({ id, propertyData }: SharePageClientPro
 
   // Area
   const areaSqWa = property.area != null && Number(property.area) > 0 ? (Number(property.area) / 4).toFixed(0) : null;
-  const installmentPerMonth = isInstallment && property.price ? Math.round(property.price / 120) : null;
+  const installmentPerMonth = isInstallment ? formatMonthlyRange(property.price, DIRECT_INSTALLMENT_PER_BAHT) : null;
 
   // Why buy this highlights
   const highlights = property.highlights || [
@@ -204,7 +204,7 @@ export default function SharePageClient({ id, propertyData }: SharePageClientPro
                   </p>
                   {installmentPerMonth && (
                     <p className="text-white/90 text-sm mt-1">
-                      ผ่อน ≈ {installmentPerMonth.toLocaleString('th-TH')} บาท/ด.
+                      ผ่อน ≈ {installmentPerMonth} บาท/ด.
                     </p>
                   )}
                 </div>

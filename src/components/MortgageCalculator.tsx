@@ -1,22 +1,22 @@
 'use client';
 
 import { useId, useState } from 'react';
-import { maskDigits } from '@/lib/priceFormat';
+import { formatMonthlyRange } from '@/lib/priceFormat';
 
 const FIELD = 'min-h-12 w-full rounded border border-hairline bg-white px-3 text-base text-ink focus:border-blue-900 focus:outline-none';
 
-/** ค่างวดโดยประมาณ ราคาบ้านเป็นตัวเลขปิด ผลลัพธ์จึงแสดงแบบปิดตัวเลขเหมือนกัน */
+/** ค่างวดโดยประมาณ หน้าเว็บรู้แค่ช่วงราคา ผลลัพธ์จึงเป็นช่วงเหมือนกัน */
 export default function MortgageCalculator({ price }: { price: number }) {
   const id = useId();
   const [downPercent, setDownPercent] = useState(10);
   const [years, setYears] = useState(30);
   const [interest, setInterest] = useState('3.5');
 
-  const loan = price * (1 - downPercent / 100);
+  const loanPerBaht = 1 - downPercent / 100;
   const rate = Math.max(0, Number(interest) || 0) / 100 / 12;
   const months = years * 12;
   const growth = (1 + rate) ** months;
-  const monthly = rate === 0 ? loan / months : (loan * rate * growth) / (growth - 1);
+  const monthlyPerBaht = rate === 0 ? loanPerBaht / months : (loanPerBaht * rate * growth) / (growth - 1);
 
   return (
     <div className="grid gap-6 sm:grid-cols-[1fr_auto] sm:items-end sm:gap-10">
@@ -37,7 +37,8 @@ export default function MortgageCalculator({ price }: { price: number }) {
       </div>
       <p className="m-0" aria-live="polite">
         <span className="block text-sm text-slate-ink">ผ่อนประมาณ</span>
-        <span className="whitespace-nowrap text-2xl font-semibold tabular-nums text-ink">{maskDigits(monthly)} บาท/เดือน</span>
+        <span className="whitespace-nowrap text-2xl font-semibold tabular-nums text-ink">{formatMonthlyRange(price, monthlyPerBaht) ?? '-'} บาท/เดือน</span>
+        <span className="mt-1 block text-sm text-slate-ink">คิดจากช่วงราคาที่แสดงไว้</span>
       </p>
     </div>
   );

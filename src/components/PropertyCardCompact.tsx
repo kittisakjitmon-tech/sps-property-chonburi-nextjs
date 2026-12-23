@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { MapPin, Heart, Bed, Bath, Maximize2 } from 'lucide-react';
 import { isFavorite, toggleFavorite } from '@/lib/favorites';
 import { popIcon } from '@/lib/popIcon';
-import { formatPriceShort } from '@/lib/priceFormat';
+import { DIRECT_INSTALLMENT_PER_BAHT, formatMonthlyRange, formatPriceShort } from '@/lib/priceFormat';
 import { getCloudinaryThumbUrl } from '@/lib/cloudinary';
 import { getPropertyLabel } from '@/constants/propertyTypes';
 import { generatePropertySlug } from '@/lib/propertySlug';
@@ -55,7 +55,7 @@ function PropertyCardCompact({ property, featured = false, hotDeal = false, isNe
   // ใช้ชื่อที่ผู้ใช้ตั้งไว้ (property.title) ก่อนเสมอ ให้ตรงกับหน้ารายละเอียด
   const titleText = property.title?.trim() || (subDistrict ? `${typeLabel} ${subDistrict}` : typeLabel);
   const areaSqWa = property.area != null && Number(property.area) > 0 ? (Number(property.area) / 4).toFixed(0) : null;
-  const installmentPerMonth = isInstallment && property.price != null && Number(property.price) > 0 ? Math.round(Number(property.price) / 120) : null;
+  const installmentPerMonth = isInstallment ? formatMonthlyRange(property.price, DIRECT_INSTALLMENT_PER_BAHT) : null;
 
   const handleFavorite = (event: React.MouseEvent<HTMLButtonElement>) => {
     setFavorited(toggleFavorite(propertyId));
@@ -112,7 +112,7 @@ function PropertyCardCompact({ property, featured = false, hotDeal = false, isNe
               {formatPriceShort(property.price, listingType === 'rent', property.showPrice !== false)}
             </span>
             {property.showPrice !== false && installmentPerMonth != null && (
-              <div className="text-white/95 text-xs mt-0.5 font-medium">≈ ฿{installmentPerMonth.toLocaleString('th-TH')}/เดือน</div>
+              <div className="text-white/95 text-xs mt-0.5 font-medium">≈ ฿{installmentPerMonth}/เดือน</div>
             )}
           </div>
         </Link>

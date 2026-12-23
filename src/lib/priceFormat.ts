@@ -53,10 +53,31 @@ function toAmount(price: number | string | null | undefined): number | null {
  * แสดงผลและกรองตามช่วงล้านได้เหมือนเดิม โดยราคาจริงไม่ออกไปกับหน้าเว็บ
  */
 export function bandedPrice(price: number | string | null | undefined): number | null {
+  const band = priceBand(price);
+  return band && (band.low + band.high) / 2;
+}
+
+/** ช่วงราคาที่ป้าย "2.xx ล้าน" ครอบคลุม: 2,290,000 → 2,000,000 ถึง 3,000,000 */
+export function priceBand(price: number | string | null | undefined): { low: number; high: number } | null {
   const amount = toAmount(price);
   if (amount == null) return null;
-  const unit = [1_000_000, 100_000, 10_000, 1_000, 100].find((size) => amount >= size);
-  return unit ? (Math.floor(amount / unit) + 0.5) * unit : 50;
+  const unit = [1_000_000, 100_000, 10_000, 1_000].find((size) => amount >= size) ?? 100;
+  const low = Math.floor(amount / unit) * unit;
+  return { low, high: low + unit };
+}
+
+/** ผ่อนตรงกับเจ้าของ คิด 120 งวด */
+export const DIRECT_INSTALLMENT_PER_BAHT = 1 / 120;
+
+/**
+ * ค่างวดต่อเดือนเป็นช่วง คิดจากช่วงราคาที่แสดงบนเว็บ เช่น "8,100–12,100"
+ * หน้าเว็บไม่รู้ราคาจริง ถ้าคิดจากค่ากลางแล้วแสดงตัวเลขเดียวจะคลาดเคลื่อนได้มาก
+ */
+export function formatMonthlyRange(price: number | string | null | undefined, monthlyPerBaht: number): string | null {
+  const band = priceBand(price);
+  if (!band || !(monthlyPerBaht >= 0)) return null;
+  const text = (amount: number) => (Math.round((amount * monthlyPerBaht) / 100) * 100).toLocaleString('th-TH');
+  return `${text(band.low)}–${text(band.high)}`;
 }
 
 /** แสดงช่วงราคาเฉพาะเมื่อปิดตัวเลขแล้วยังต่างกัน (กัน "1.xx – 1.xx ล้าน") */
@@ -111,31 +132,6 @@ export function formatPriceShort(
 ): string {
   void showPrice;
   return formatMaskedPriceShort(price, isRentalOrListingType);
-}
-
-function groupMaskedDigits(masked: string): string {
-  let grouped = '';
-  for (let end = masked.length; end > 0; end -= 3) {
-    const start = Math.max(0, end - 3);
-    const chunk = masked.slice(start, end);
-    grouped = grouped ? `${chunk},${grouped}` : chunk;
-  }
-  return grouped;
-}
-
-/**
- * ปิดตัวเลขในตาราง/ค่างวด โดยคง 2 หลักแรก เช่น
- * 9,279 → "9,2xx", 1,595,386 → "1,5xx,xxx", 400,000 → "40x,xxx"
- */
-export function maskDigits(value: number | string | null | undefined): string {
-  if (value == null || value === '') return '-';
-  const amount = Math.round(Number(value));
-  if (!Number.isFinite(amount)) return '-';
-  const digits = Math.abs(amount).toString();
-  if (digits.length <= 2) return amount.toLocaleString('th-TH');
-  const masked = digits.slice(0, 2) + 'x'.repeat(digits.length - 2);
-  const sign = amount < 0 ? '-' : '';
-  return `${sign}${groupMaskedDigits(masked)}`;
 }
 
 // ตัวเลขทศนิยมแบบ 2.2, 2.25, 2.2x, 2.x ("2 .49" ที่พิมพ์เว้นวรรคก็นับ)

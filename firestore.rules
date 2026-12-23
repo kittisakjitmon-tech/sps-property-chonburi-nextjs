@@ -1,4 +1,6 @@
 rules_version = '2';
+// สำเนาเก่า ห้าม deploy: กฎที่ใช้จริงอยู่ในรีโปหลังบ้าน sps-property-project/firestore.rules
+// (firebase.json ของรีโปนี้ไม่ชี้มาที่ไฟล์นี้แล้ว เพื่อไม่ให้กฎเก่าไปทับของจริง)
 // โปรเจกต์นี้ใช้ 2 App: public (หน้าบ้าน) + admin (หลังบ้าน)
 // เมื่อเรียกจากหลังบ้านต้องใช้ adminDb/adminAuth เพื่อให้ request.auth ตรงกับผู้ใช้ที่ล็อกอิน
 // getUserRole() อ่าน users/(request.auth.uid) — ต้องมี doc นี้ (แอป sync ให้ตอนล็อกอิน)

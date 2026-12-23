@@ -1,5 +1,5 @@
 import type { Property } from './firestore';
-import { bandedPrice, maskDigits } from './priceFormat';
+import { DIRECT_INSTALLMENT_PER_BAHT, bandedPrice, formatMonthlyRange } from './priceFormat';
 import { propertyCreatedTime } from './propertySearch';
 
 const NEW_LISTING_MS = 7 * 24 * 60 * 60 * 1000;
@@ -55,9 +55,9 @@ export type PropertyCardPayload = Pick<
   variants?: Property['variants'];
   /** ลงไม่เกิน 7 วัน */
   isNew?: boolean;
-  /** ค่างวดผ่อนตรงแบบปิดตัวเลข */
+  /** ค่างวดผ่อนตรงเป็นช่วง */
   installment?: string;
-  /** ลำดับราคาจริงจากต่ำไปสูง ใช้เรียงแทนราคาที่ปิดไว้ */
+  /** ลำดับราคาจากต่ำไปสูงตามช่วงราคา */
   priceRank?: number;
 };
 
@@ -73,7 +73,6 @@ export function toPropertyCardPayload(property: Property): PropertyCardPayload {
   const source = property as PropertyWithExtras;
   const firstImage = source.coverImageUrl || source.images?.[0] || '';
   const isInstallment = source.subListingType === 'installment_only' || source.directInstallment;
-  const price = Number(source.price) || 0;
 
   const card: PropertyCardPayload = {
     id: source.id,
@@ -112,7 +111,7 @@ export function toPropertyCardPayload(property: Property): PropertyCardPayload {
     priceMax: bandedPrice(source.priceMax),
     types: source.types ?? null,
     isNew: Date.now() - propertyCreatedTime(source) < NEW_LISTING_MS || undefined,
-    installment: isInstallment && price > 0 ? maskDigits(Math.round(price / 120)) : undefined,
+    installment: isInstallment ? formatMonthlyRange(source.price, DIRECT_INSTALLMENT_PER_BAHT) ?? undefined : undefined,
     locations: Array.isArray(source.locations) && source.locations.length > 1
       ? source.locations.map(({ label, locationDisplay, subDistrict, district, province }) => ({ label, locationDisplay, subDistrict, district, province }))
       : null,
@@ -126,7 +125,7 @@ export function toPropertyCardPayload(property: Property): PropertyCardPayload {
   ) as unknown as PropertyCardPayload;
 }
 
-/** การ์ดทั้งชุด พร้อมลำดับราคาจริง (ตัวราคาเองถูกปัดเป็นช่วงแล้ว) */
+/** การ์ดทั้งชุด พร้อมลำดับราคาตามช่วง */
 export function toListingCards(properties: Property[]): PropertyCardPayload[] {
   const order = [...properties].sort((a, b) => (Number(a.price) || 0) - (Number(b.price) || 0));
   const rank = new Map(order.map((property, index) => [property.id, index]));

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { Calendar, Check, ChevronDown, Copy, Heart, MapPin, MessageCircle, Phone, Share2, X } from 'lucide-react';
 import LeadForm from '@/components/LeadForm';
+import NearFrame from '@/components/NearFrame';
 import MortgageCalculator from '@/components/MortgageCalculator';
 import PropertyGallery from '@/components/PropertyGallery';
 import ThaiText from '@/components/ThaiText';
@@ -215,7 +216,7 @@ export default function PropertyDetailClient({ property, photos }: { property: P
             {mapEmbed.url ? (
               <>
                 <div className="mt-3 aspect-[4/3] overflow-hidden rounded-[24px] bg-mist sm:aspect-video">
-                  <iframe title="แผนที่ตำแหน่งที่ตั้งของทรัพย์" src={mapEmbed.url} className="h-full w-full border-0" allowFullScreen loading="lazy" referrerPolicy="no-referrer-when-downgrade" />
+                  <NearFrame title="แผนที่ตำแหน่งที่ตั้งของทรัพย์" src={mapEmbed.url} />
                 </div>
                 {mapEmbed.mode === 'area' && <p className="m-0 mt-2 text-sm text-slate-ink">ตำแหน่งโดยประมาณ{mapEmbed.areaQuery ? ` (${mapEmbed.areaQuery})` : ''}</p>}
               </>

@@ -125,7 +125,7 @@ export default async function BlogDetailPage({ params }: BlogDetailPageProps) {
 
       <article className="mx-auto max-w-[760px] px-5 pb-14 pt-5 sm:px-8 sm:pb-20 sm:pt-7">
         <Breadcrumbs items={[{ name: 'บทความ', href: '/blogs' }, { name: blog.title, href: canonicalPath }]} />
-        <h1 className="m-0 mt-6 text-[clamp(27px,4vw,44px)] font-medium leading-[1.35] tracking-[-0.015em] text-pretty"><ThaiText>{blog.title}</ThaiText></h1>
+        <h1 className="m-0 mt-6 text-[clamp(27px,4vw,44px)] font-semibold leading-[1.35] tracking-[-0.015em] text-pretty"><ThaiText>{blog.title}</ThaiText></h1>
         {(publishedTime || blog.authorName) && (
           <p className="m-0 mt-4 text-[15px] text-slate-ink">
             {publishedTime && <time dateTime={publishedTime}>{thaiDate(publishedTime)}</time>}
@@ -160,7 +160,7 @@ export default async function BlogDetailPage({ params }: BlogDetailPageProps) {
         <div className="mt-12 rounded bg-mist p-6 sm:p-8">
           <p className="m-0 text-xl font-medium">มีคำถามเรื่องบ้านหรือสินเชื่อ?</p>
           <div className="mt-4 flex flex-wrap gap-3">
-            <a href={PRIMARY_CHAT_URL} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-[52px] items-center rounded bg-blue-900 px-6 font-semibold text-white no-underline hover:bg-ink">ถามทีมงานผ่าน {PRIMARY_CHAT_LABEL}</a>
+            <a href={PRIMARY_CHAT_URL} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-[52px] items-center rounded-full bg-blue-900 px-7 font-semibold text-white no-underline hover:bg-ink">ถามทีมงานผ่าน {PRIMARY_CHAT_LABEL}</a>
             <Link href="/loan-services" className="inline-flex min-h-[52px] items-center rounded border border-blue-900 px-6 font-semibold text-blue-900 no-underline hover:bg-white">ดูบริการสินเชื่อ</Link>
           </div>
         </div>
@@ -168,7 +168,7 @@ export default async function BlogDetailPage({ params }: BlogDetailPageProps) {
 
       {listings.length > 0 && (
         <section className="border-t border-hairline">
-          <div className="mx-auto max-w-[1240px] px-5 py-12 sm:px-8 sm:py-16">
+          <div className="mx-auto max-w-[1360px] px-5 py-12 sm:px-8 sm:py-16">
             <div className="flex flex-wrap items-baseline justify-between gap-x-6">
               <h2 className="m-0 text-[clamp(22px,2.4vw,30px)] font-medium">{mainArea ? `บ้านใน${mainArea.name}` : 'บ้านล่าสุด'}</h2>
               <Link href={mainArea ? areaPath(mainArea) : '/properties'} className="inline-flex min-h-11 items-center font-medium text-blue-900 underline underline-offset-4">ดูทั้งหมด</Link>
@@ -182,7 +182,7 @@ export default async function BlogDetailPage({ params }: BlogDetailPageProps) {
 
       {related.length > 0 && (
         <section className="border-t border-hairline">
-          <div className="mx-auto max-w-[1240px] px-5 py-12 sm:px-8 sm:py-16">
+          <div className="mx-auto max-w-[1360px] px-5 py-12 sm:px-8 sm:py-16">
             <h2 className="m-0 text-[clamp(22px,2.4vw,30px)] font-medium">อ่านต่อ</h2>
             <div className="mt-6 grid gap-x-7 gap-y-9 sm:grid-cols-3">
               {related.map((item) => <BlogCard key={item.id} blog={item} />)}

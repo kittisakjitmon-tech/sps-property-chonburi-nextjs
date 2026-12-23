@@ -1,5 +1,6 @@
 import { unstable_cache } from 'next/cache';
 import { getPropertiesOnce } from '@/lib/firestore';
+import { listingPhotos } from '@/lib/listingPhotos';
 import { toListingCards, type PropertyCardPayload } from '@/lib/propertyCardPayload';
 
 const MAX_AGE_MS = 5 * 60 * 1000;
@@ -8,10 +9,11 @@ async function readCards() {
   const properties = await getPropertiesOnce(true, true);
   // ไม่เก็บผลว่างลงแคช เพื่อให้หน้าเว็บใช้ชุดล่าสุดที่อ่านสำเร็จต่อไป
   if (properties.length === 0) throw new Error('No properties returned');
-  return { cards: toListingCards(properties), readAt: Date.now() };
+  const photos = await listingPhotos(properties);
+  return { cards: toListingCards(properties, photos), readAt: Date.now() };
 }
 
-const cachedCards = unstable_cache(readCards, ['listing-cards'], { revalidate: 60, tags: ['properties'] });
+const cachedCards = unstable_cache(readCards, ['listing-cards-v2'], { revalidate: 60, tags: ['properties'] });
 let fresh: Promise<{ cards: PropertyCardPayload[]; readAt: number }> | null = null;
 
 /**

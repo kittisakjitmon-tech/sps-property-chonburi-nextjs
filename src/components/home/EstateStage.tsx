@@ -66,7 +66,7 @@ export default function EstateStage({ pins, stats }: { pins: EstatePin[]; stats:
   }, []);
 
   return (
-    <section ref={trackRef} data-estate-track data-mode={mode} aria-labelledby="estate-title" className="estate-track bg-ink text-white">
+    <section ref={trackRef} data-estate-track data-mode={mode} aria-labelledby="estate-title" className="estate-track bg-night text-white">
       <div className="estate-stage isolate overflow-hidden">
         {mode === 'model' && <EstateScene pins={pins} onUnavailable={() => setMode('still')} />}
         {mode === 'still' && (
@@ -78,9 +78,9 @@ export default function EstateStage({ pins, stats }: { pins: EstatePin[]; stats:
         <div className="estate-veil pointer-events-none absolute inset-0 z-[1]" aria-hidden="true" />
 
         {/* ข้อความอยู่เหนือโมเดล แต่ปล่อยให้คลิกทะลุช่องว่างไปถึงป้ายราคาบนโมเดลได้ */}
-        <div className="pointer-events-none relative z-[3] mx-auto flex h-full max-w-[1240px] flex-col px-5 sm:px-8">
+        <div className="pointer-events-none relative z-[3] mx-auto flex h-full max-w-[1360px] flex-col px-5 sm:px-8">
           <div className="pt-10 sm:pt-14 lg:my-auto lg:pt-0">
-            <h2 id="estate-title" className="m-0 w-fit text-[clamp(32px,4.8vw,64px)] font-light leading-[1.24] tracking-[-0.02em]">
+            <h2 id="estate-title" className="m-0 w-fit text-[clamp(36px,5.4vw,76px)] font-semibold leading-[1.2] tracking-[-0.02em]">
               เลือกบ้าน<br />ที่อยากกลับไปทุกเย็น
             </h2>
             {pins.length > 0 && (
@@ -88,7 +88,7 @@ export default function EstateStage({ pins, stats }: { pins: EstatePin[]; stats:
             )}
             <Link
               href="/properties"
-              className="pointer-events-auto mt-6 inline-flex min-h-[52px] items-center rounded bg-white px-7 text-base font-semibold text-ink no-underline hover:bg-lamp"
+              className="pointer-events-auto mt-6 inline-flex min-h-14 items-center rounded-full bg-white px-8 text-[17px] font-semibold text-ink no-underline hover:bg-lamp"
             >
               ดูทรัพย์ทั้งหมด
             </Link>
@@ -97,7 +97,7 @@ export default function EstateStage({ pins, stats }: { pins: EstatePin[]; stats:
             {stats.map((stat) => (
               <div key={stat.label} className="flex flex-col-reverse gap-1 py-4 sm:py-6">
                 <dt className="text-[15px] text-[#C9D5F2]">{stat.label}</dt>
-                <dd className="m-0 text-[clamp(28px,3.4vw,44px)] font-light leading-none tracking-[-0.02em] tabular-nums">
+                <dd className="m-0 text-[clamp(28px,3.4vw,46px)] font-semibold leading-none tracking-[-0.02em] tabular-nums">
                   <CountUp value={stat.value} />
                 </dd>
               </div>

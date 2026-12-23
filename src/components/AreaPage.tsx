@@ -17,7 +17,7 @@ import { getPropertyPath } from '@/lib/propertySlug';
 import { absoluteUrl } from '@/lib/site';
 
 const PAGE_SIZE = 24;
-const SHELL = 'mx-auto max-w-[1240px] px-5 sm:px-8';
+const SHELL = 'mx-auto max-w-[1360px] px-5 sm:px-8';
 const H2 = 'm-0 text-[clamp(22px,2.4vw,30px)] font-medium leading-[1.3] text-ink';
 
 export async function areaMetadata(area: Area, category?: AreaCategory): Promise<Metadata> {
@@ -86,7 +86,7 @@ export default async function AreaPage({ area, category }: { area: Area; categor
           { name: area.name, href: areaPath(area) },
           ...(category ? [{ name: category.label, href: areaPath(area, category) }] : []),
         ]} />
-        <h1 className="m-0 mt-5 text-[clamp(28px,4vw,48px)] font-medium leading-[1.25] tracking-[-0.02em] text-balance"><ThaiText>{heading}</ThaiText></h1>
+        <h1 className="m-0 mt-5 text-[clamp(28px,4vw,48px)] font-semibold leading-[1.25] tracking-[-0.02em] text-balance"><ThaiText>{heading}</ThaiText></h1>
         <p className="m-0 mt-3 max-w-[68ch] text-[17px] leading-relaxed text-slate-ink">{areaSummary(area, listings, category)}</p>
 
         {counts.length > 1 && (
@@ -118,16 +118,16 @@ export default async function AreaPage({ area, category }: { area: Area; categor
           </div>
         )}
         <div className="mt-10 flex flex-wrap items-center gap-3">
-          <Link href={areaSearchPath(area, category)} prefetch={false} className="inline-flex min-h-[52px] items-center rounded border border-blue-900 px-6 font-semibold text-blue-900 no-underline hover:bg-mist">
+          <Link href={areaSearchPath(area, category)} prefetch={false} className="inline-flex min-h-[52px] items-center rounded-full border border-blue-900 px-7 font-semibold text-blue-900 no-underline hover:bg-mist">
             {listings.length > shown.length ? `ดูทั้งหมด ${listings.length} รายการ พร้อมตัวกรอง` : 'กรองราคาและห้องนอน'}
           </Link>
-          <a href={PRIMARY_CHAT_URL} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-[52px] items-center rounded bg-blue-900 px-6 font-semibold text-white no-underline hover:bg-ink">
+          <a href={PRIMARY_CHAT_URL} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-[52px] items-center rounded-full bg-blue-900 px-7 font-semibold text-white no-underline hover:bg-ink">
             ให้ทีมงานช่วยหาผ่าน {PRIMARY_CHAT_LABEL}
           </a>
         </div>
       </section>
 
-      <section className="border-t border-hairline bg-mist">
+      <section className="mx-3 mb-5 rounded-[36px] bg-mist sm:mx-5">
         <div className={`${SHELL} grid gap-10 py-12 sm:py-16 lg:grid-cols-2 lg:gap-20`}>
           <div>
             <h2 className={H2}>ทำเล{area.name}</h2>

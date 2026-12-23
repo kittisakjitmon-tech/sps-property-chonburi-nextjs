@@ -1,8 +1,10 @@
 import { unstable_cache } from 'next/cache';
+import { BANNER_COPY, type BannerCopy } from '@/data/bannerCopy';
 import { getHeroSlidesOnce } from '@/lib/firestore';
 import { getOptimizedImageUrl, isValidImageUrl } from '@/lib/cloudinary';
 
 type SlideImage = { imageUrl?: string; image?: string; url?: string };
+export type HomeBanner = { image: string; copy?: BannerCopy };
 
 function slideImageUrl(slide: SlideImage) {
   const raw = slide.imageUrl || slide.image || slide.url || '';
@@ -23,10 +25,11 @@ const loadBanners = unstable_cache(
   { revalidate: 300, tags: ['hero_slides'] },
 );
 
-/** URL รูปแบนเนอร์หน้าแรกตามลำดับที่แอดมินตั้งไว้ ([] = ยังไม่มีแบนเนอร์) */
-export async function getHomeBanners(): Promise<string[]> {
+/** แบนเนอร์หน้าแรกตามลำดับที่แอดมินตั้งไว้ ([] = ยังไม่มีแบนเนอร์) */
+export async function getHomeBanners(): Promise<HomeBanner[]> {
   try {
-    return await loadBanners();
+    const urls = await loadBanners();
+    return urls.map((image) => ({ image, copy: BANNER_COPY[image.match(/hero_slides(?:%2F|\/)(\d+)_/)?.[1] ?? ''] }));
   } catch {
     return [];
   }

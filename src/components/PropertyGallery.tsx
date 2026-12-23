@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { ViewTransition, useCallback, useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import OptimizedImage from '@/components/OptimizedImage';
 import PhotoImage from '@/components/PhotoImage';
@@ -10,7 +10,7 @@ import { getCloudinaryThumbUrl } from '@/lib/cloudinary';
 const arrow = 'absolute top-1/2 z-10 h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full';
 
 /** รูปทรัพย์: ปัดได้บนมือถือ ลูกศรและแถวรูปย่อบนจอใหญ่ กดรูปเพื่อดูเต็มจอ */
-export default function PropertyGallery({ images, alt }: { images: string[]; alt: string }) {
+export default function PropertyGallery({ propertyId, images, alt }: { propertyId: string; images: string[]; alt: string }) {
   const [index, setIndex] = useState(0);
   const [open, setOpen] = useState(false);
   // โหลดเฉพาะรูปที่เคยเลื่อนถึง และรูปถัดไปหลังรูปแรกขึ้นแล้ว
@@ -57,7 +57,9 @@ export default function PropertyGallery({ images, alt }: { images: string[]; alt
 
   return (
     <div>
-      <div className="group relative overflow-hidden bg-ink sm:rounded">
+      {/* ชื่อเดียวกับรูปบนการ์ด รูปจึงขยายต่อเนื่องมาจากหน้าที่กดเข้ามา */}
+      <ViewTransition name={`photo-${propertyId}`} share="photo-morph" default="none">
+      <div className="group relative overflow-hidden bg-ink sm:rounded-[28px]">
         <div ref={trackRef} onScroll={onScroll} onPointerDown={release} onWheel={release} className="flex aspect-[4/3] snap-x snap-mandatory overflow-x-auto overscroll-x-contain [scrollbar-width:none] sm:aspect-[3/2] [&::-webkit-scrollbar]:hidden">
           {images.map((image, i) => (
             <button key={`${image}-${i}`} type="button" tabIndex={i === index ? 0 : -1} onClick={() => setOpen(true)} aria-label={`ดูรูปที่ ${i + 1} จาก ${images.length} แบบเต็มจอ`} className="relative h-full w-full shrink-0 snap-center cursor-zoom-in overflow-hidden">
@@ -70,7 +72,7 @@ export default function PropertyGallery({ images, alt }: { images: string[]; alt
                     alt={i === 0 ? alt : `${alt} รูปที่ ${i + 1}`}
                     fill
                     sizes="(max-width: 640px) 80vw, (max-width: 1024px) 100vw, 800px"
-                    {...(i === 0 ? { loading: 'eager' as const, fetchPriority: 'high' as const } : {})}
+                    {...(i === 0 ? { loading: 'eager' as const, fetchPriority: 'high' as const, decoding: 'sync' as const } : {})}
                     className="object-contain"
                     draggable={false}
                     onLoad={i === 0 ? () => setReached((value) => Math.max(value, 1)) : undefined}
@@ -88,11 +90,12 @@ export default function PropertyGallery({ images, alt }: { images: string[]; alt
           </>
         )}
       </div>
+      </ViewTransition>
 
       {images.length > 1 && (
         <div ref={thumbsRef} aria-label="เลือกรูป" className="relative mt-3 hidden gap-2 overflow-x-auto pb-1 sm:flex">
           {images.map((image, i) => (
-            <button key={`${image}-${i}`} type="button" onClick={() => select(i)} aria-label={`รูปที่ ${i + 1}`} aria-pressed={i === index} className={`relative h-[66px] w-[92px] shrink-0 overflow-hidden rounded-[3px] border-2 ${i === index ? 'border-blue-900' : 'border-transparent opacity-75 hover:opacity-100'}`}>
+            <button key={`${image}-${i}`} type="button" onClick={() => select(i)} aria-label={`รูปที่ ${i + 1}`} aria-pressed={i === index} className={`relative h-[66px] w-[92px] shrink-0 overflow-hidden rounded-[14px] border-[3px] ${i === index ? 'border-blue-900' : 'border-transparent opacity-75 hover:opacity-100'}`}>
               <OptimizedImage src={getCloudinaryThumbUrl(image) || image} alt="" fill sizes="92px" className="object-cover" draggable={false} />
             </button>
           ))}

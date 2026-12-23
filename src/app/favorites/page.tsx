@@ -35,8 +35,8 @@ export default function FavoritesPage() {
   };
 
   return (
-    <div className="mx-auto min-h-[60vh] max-w-[1240px] bg-white px-5 pb-20 pt-8 text-ink sm:px-8 sm:pt-12">
-      <h1 className="m-0 text-[clamp(26px,3.4vw,42px)] font-medium leading-[1.3]">รายการโปรด</h1>
+    <div className="mx-auto min-h-[60vh] max-w-[1360px] bg-white px-5 pb-20 pt-8 text-ink sm:px-8 sm:pt-12">
+      <h1 className="m-0 text-[clamp(26px,3.4vw,42px)] font-semibold leading-[1.3]">รายการโปรด</h1>
       {properties === null ? (
         <p className="mt-4 text-slate-ink" role="status">กำลังโหลด…</p>
       ) : properties.length > 0 ? (
@@ -52,7 +52,7 @@ export default function FavoritesPage() {
         <div className="mt-8 rounded bg-mist px-6 py-14 text-center">
           <h2 className="m-0 text-xl font-medium">{failed ? 'โหลดรายการโปรดไม่สำเร็จ' : 'ยังไม่ได้บันทึกบ้านไว้'}</h2>
           <p className="mt-2 text-slate-ink">{failed ? 'ลองเปิดหน้านี้ใหม่อีกครั้ง รายการที่บันทึกไว้ยังอยู่ครบ' : 'กดปุ่มบันทึกในหน้าทรัพย์ แล้วกลับมาเทียบกันได้ที่นี่'}</p>
-          <Link href="/properties" className="mt-6 inline-flex min-h-12 items-center rounded bg-blue-900 px-6 font-semibold text-white no-underline hover:bg-ink">ค้นหาบ้าน</Link>
+          <Link href="/properties" className="mt-6 inline-flex min-h-12 items-center rounded-full bg-blue-900 px-7 font-semibold text-white no-underline hover:bg-ink">ค้นหาบ้าน</Link>
         </div>
       )}
     </div>

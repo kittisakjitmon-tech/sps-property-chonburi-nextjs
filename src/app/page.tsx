@@ -8,19 +8,21 @@ import { getBlogCards } from "@/lib/blogData";
 import { getListingCards } from "@/lib/listingData";
 import type { PropertyCardPayload } from "@/lib/propertyCardPayload";
 import { getAreaByName } from "@/lib/areas";
-import { areaPath } from "@/lib/areaPages";
+import { areaListings, areaPath } from "@/lib/areaPages";
+import { getCloudinaryThumbUrl } from "@/lib/cloudinary";
+import { toFacets, type Facet } from "@/lib/listingFacets";
+import { AREA_LINKS } from "@/constants/navigation";
 import { getPropertyPath } from "@/lib/propertySlug";
 import { formatPriceShort } from "@/lib/priceFormat";
 import { getPropertyLabel } from "@/constants/propertyTypes";
 import { getHomeBanners } from "@/lib/homeBanners";
 import HomeSearch from "@/components/HomeSearch";
+import BannerPanels from "@/components/home/BannerPanels";
+import BudgetPicker, { type BudgetHome } from "@/components/home/BudgetPicker";
 import EstateStage from "@/components/home/EstateStage";
 import BlogCard from "@/components/BlogCard";
-import ThaiText from "@/components/ThaiText";
 import PropertyCard from "@/components/PropertyCard";
-import PromoBanners from "@/components/home/PromoBanners";
 import OptimizedImage from "@/components/OptimizedImage";
-import Reveal from "@/components/home/Reveal";
 import PropertyTabsSection from "@/components/PropertyTabsSection";
 import { PRIMARY_CHAT_LABEL, PRIMARY_CHAT_URL } from "@/constants/contact";
 import { SITE_DESCRIPTION } from "@/lib/site";
@@ -47,9 +49,12 @@ const SERVICES = [
   "รับปรึกษาภาระหนี้สินเกินรายได้",
 ];
 
-const SHELL = "mx-auto max-w-[1240px] px-5 sm:px-8";
-const H2 = "m-0 text-[clamp(26px,3.1vw,38px)] font-medium leading-[1.3] tracking-[-0.015em] text-ink";
-const TEXT_LINK = "inline-flex min-h-[44px] items-center text-[15px] font-medium text-blue-900 underline decoration-[#B5C1DA] underline-offset-[6px] hover:decoration-blue-900";
+const SHELL = "mx-auto max-w-[1360px] px-5 sm:px-8";
+const H2 = "m-0 text-[clamp(28px,3.4vw,46px)] font-semibold leading-[1.25] tracking-[-0.02em] text-ink";
+const TEXT_LINK = "inline-flex min-h-11 items-center rounded-full bg-mist px-5 text-[15px] font-medium text-ink no-underline hover:bg-ink hover:text-white";
+
+/** ช่องของทำเลยอดฮิต: ใบแรกและใบสุดท้ายกว้างสองช่อง */
+const AREA_SPAN = ["lg:col-span-2", "", "", "", "", "lg:col-span-2"];
 
 /** ป้ายบนโมเดลหมู่บ้าน: ประเภท + อำเภอ และราคาแบบปิดตัวเลข ของทรัพย์ล่าสุด */
 function toPin(property: PropertyCardPayload) {
@@ -64,20 +69,31 @@ function toPin(property: PropertyCardPayload) {
   };
 }
 
-/** ลิงก์ไปหน้าทำเล ถ้ายังไม่มีหน้าของตัวเองให้ไปหน้าค้นหา */
-function locationHref(name: string) {
-  const area = getAreaByName(name);
-  return area ? areaPath(area) : `/properties?location=${encodeURIComponent(name)}`;
+/** ตัวอย่างบ้านในแต่ละช่วงงบ ช่วงละ 3 หลังล่าสุดที่มีรูป */
+function budgetHomes(cards: PropertyCardPayload[]): BudgetHome[] {
+  const perBand = new Map<number, number>();
+  return cards.flatMap((card) => {
+    const amount = Number(card.price) || 0;
+    const band = Math.floor(amount / 1_000_000);
+    const used = perBand.get(band) ?? 0;
+    const photo = card.images?.[0];
+    if (!photo || !amount || band > 8 || used >= 3 || card.listingType === 'rent' || card.isRental) return [];
+    perBand.set(band, used + 1);
+    return [{
+      href: getPropertyPath(card),
+      title: card.title ?? '',
+      price: formatPriceShort(card.price, false, card.showPrice !== false),
+      photo: getCloudinaryThumbUrl(photo) || photo,
+      amount,
+    }];
+  });
 }
 
 /** หัวข้อ section + ลิงก์ "ดูทั้งหมด" */
-function SectionHeading({ title, count, href }: { title: string; count?: string; href?: string }) {
+function SectionHeading({ title, href }: { title: string; href?: string }) {
   return (
-    <div className="mb-7 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 sm:mb-9">
-      <div className="flex items-baseline gap-4">
-        <h2 className={H2}>{title}</h2>
-        {count && <span className="text-[15px] text-slate-ink tabular-nums">{count}</span>}
-      </div>
+    <div className="mb-8 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 sm:mb-10">
+      <h2 className={H2}>{title}</h2>
       {href && <Link href={href} className={TEXT_LINK}>ดูทั้งหมด</Link>}
     </div>
   );
@@ -86,11 +102,11 @@ function SectionHeading({ title, count, href }: { title: string; count?: string;
 /** โครงระหว่างรอรายการทรัพย์ ขนาดใกล้เคียงชุด "บ้านล่าสุด" */
 function ListingsPlaceholder() {
   return (
-    <div className={`${SHELL} py-14 sm:py-20`} aria-hidden="true">
-      <div className="mb-9 h-10 w-48 rounded bg-mist" />
-      <div className="grid grid-cols-2 gap-x-5 gap-y-9 lg:grid-cols-4 lg:gap-x-7">
-        <div className="col-span-2 min-h-[420px] rounded bg-mist sm:min-h-[480px] lg:row-span-2" />
-        {[0, 1, 2, 3].map((i) => <div key={i} className="aspect-[4/3] rounded bg-mist" />)}
+    <div className={`${SHELL} py-16 sm:py-24`} aria-hidden="true">
+      <div className="mb-10 h-12 w-56 rounded-full bg-mist" />
+      <div className="grid gap-6 lg:grid-cols-4">
+        <div className="min-h-[440px] rounded-[28px] bg-mist sm:min-h-[520px] lg:col-span-2 lg:row-span-2" />
+        {[0, 1, 2, 3].map((i) => <div key={i} className="hidden aspect-[4/3] rounded-[20px] bg-mist lg:block" />)}
       </div>
     </div>
   );
@@ -98,28 +114,24 @@ function ListingsPlaceholder() {
 
 /** แบนเนอร์และกล่องค้นหาส่งถึงเบราว์เซอร์ก่อน รายการทรัพย์ (ข้อมูลสดทุกครั้ง) ตามมาเมื่อพร้อม */
 export default async function HomePage() {
+  const facets = getListingCards().then(toFacets).catch(() => []);
   const banners = await getHomeBanners();
 
   return (
-    <main className="min-h-screen bg-white text-ink">
-      <section className="bg-ink pb-24 text-white sm:pb-20">
-        <PromoBanners banners={banners} />
-        <h1 className={`${SHELL} m-0 pt-3 text-center text-[clamp(24px,2.9vw,38px)] font-light leading-[1.35] tracking-[-0.015em] ${banners.length ? 'pb-6' : 'py-14 sm:py-20'}`}>
-          <ThaiText>บ้านและคอนโดรอบอมตะซิตี้ ชลบุรี</ThaiText>
-        </h1>
-      </section>
-      <div className={`${SHELL} relative z-[4] -mt-24 sm:-mt-20`}>
-        <HomeSearch />
+    <div className="min-h-screen bg-white text-ink">
+      {banners.length > 0 && <BannerPanels banners={banners} />}
+      <div className={`${SHELL} relative z-[4] max-w-[1160px] ${banners.length ? 'pt-4 lg:pt-0' : 'pt-10'}`}>
+        <HomeSearch facets={facets} places={AREA_LINKS} />
       </div>
 
       <Suspense fallback={<ListingsPlaceholder />}>
-        <HomeListings />
+        <HomeListings facets={facets} />
       </Suspense>
-    </main>
+    </div>
   );
 }
 
-async function HomeListings() {
+async function HomeListings({ facets }: { facets: Promise<Facet[]> }) {
   const [cards, allBlogs, locations] = await Promise.all([
     getListingCards().catch(() => [] as PropertyCardPayload[]),
     getBlogCards(),
@@ -128,17 +140,14 @@ async function HomeListings() {
   const blogs = [...allBlogs].sort((a, b) => Number(b.featured ?? false) - Number(a.featured ?? false)).slice(0, 3);
   const available = cards.filter((card) => card.status === 'available');
   const propertyCount = available.length;
-  const recentProperties = available.slice(0, 30);
-  const featuredProperties = available.filter((card) => card.featured).slice(0, 8);
 
-  // ชุด "บ้านล่าสุด": ช่องใหญ่ 1 + ช่องเล็ก 4 (ถ้ามีไม่ถึง 5 แสดงเป็นแถวเท่ากัน)
-  const mosaic = recentProperties.length >= 5;
-  const newProperties = recentProperties.slice(0, mosaic ? 5 : 4);
-  const latestIds = new Set(newProperties.map((property) => property.id));
-  // ถ้ามีทรัพย์ที่ตั้ง featured ไว้ให้ใช้ชุดนั้น ถ้าไม่มีให้ใช้รายการถัดไปที่ไม่ซ้ำกับ "บ้านล่าสุด"
-  const recommendedProperties = featuredProperties.length > 0
-    ? featuredProperties
-    : recentProperties.filter((property) => !latestIds.has(property.id)).slice(0, 18);
+  // ชุด "บ้านล่าสุด": ช่องใหญ่ 1 + ช่องเล็ก 4
+  const [lead, ...latest] = available.slice(0, 5);
+  const latestIds = new Set(available.slice(0, 5).map((property) => property.id));
+  // ถ้ามีทรัพย์ที่ตั้ง featured ไว้ให้ใช้ชุดนั้น ถ้าไม่มีให้ใช้รายการถัดไป (ไม่ซ้ำกับ "บ้านล่าสุด" ทั้งสองแบบ)
+  const rest = available.filter((property) => !latestIds.has(property.id));
+  const featured = rest.filter((card) => card.featured).slice(0, 8);
+  const recommendedProperties = featured.length > 0 ? featured : rest.slice(0, 18);
 
   const stats = [
     { value: propertyCount.toLocaleString('th-TH'), label: "ทรัพย์ในระบบ" },
@@ -149,132 +158,95 @@ async function HomeListings() {
 
   return (
     <>
-      {/* ── บ้านล่าสุด ── */}
-      {newProperties.length > 0 && (
-        <section id="latest" className={`${SHELL} py-14 sm:py-20`}>
+      {/* ── บ้านล่าสุด: มือถือเลื่อนข้าง จอใหญ่เป็นชุดเดียวกับช่องใหญ่ ── */}
+      {lead && (
+        <section id="latest" className={`${SHELL} py-16 sm:py-24`}>
           <SectionHeading title="บ้านล่าสุด" href="/properties" />
-          {mosaic ? (
-            <Reveal className="grid grid-cols-2 gap-x-5 gap-y-9 lg:grid-cols-4 lg:gap-x-7">
-              <div data-reveal className="col-span-2 flex lg:row-span-2">
-                <PropertyCard property={newProperties[0]} featured />
-              </div>
-              {newProperties.slice(1).map((property) => (
-                <div key={property.id} data-reveal className="flex">
+          <div className="grid gap-y-6 lg:grid-cols-2 lg:gap-x-6">
+            <div className="photo-open flex"><PropertyCard property={lead} featured /></div>
+            <div className="scrollbar-hide -mx-5 flex snap-x snap-mandatory scroll-px-5 gap-4 overflow-x-auto px-5 sm:-mx-8 sm:scroll-px-8 sm:px-8 lg:mx-0 lg:grid lg:grid-cols-2 lg:gap-x-6 lg:gap-y-8 lg:overflow-visible lg:px-0">
+              {latest.map((property) => (
+                <div key={property.id} className="flex w-[72vw] max-w-[320px] shrink-0 snap-start lg:w-auto lg:max-w-none">
                   <PropertyCard property={property} />
                 </div>
               ))}
-            </Reveal>
-          ) : (
-            <Reveal className="grid grid-cols-2 gap-x-5 gap-y-9 lg:grid-cols-4 lg:gap-x-7">
-              {newProperties.map((property) => (
-                <div key={property.id} data-reveal className="flex">
-                  <PropertyCard property={property} />
-                </div>
-              ))}
-            </Reveal>
-          )}
-        </section>
-      )}
-
-      {/* ── หมู่บ้าน 3 มิติ + ตัวเลขสำคัญ ── */}
-      <EstateStage pins={newProperties.slice(0, 3).map(toPin)} stats={stats} />
-
-      {/* ── ทรัพย์แนะนำ (แท็บตามประเภท) ── */}
-      <PropertyTabsSection initialProperties={recommendedProperties} totalCount={propertyCount} />
-
-      {/* ── ทำเลยอดฮิต ── */}
-      {locations.length > 0 && (
-        <section className={`${SHELL} pb-14 sm:pb-20`}>
-          <SectionHeading title="ทำเลยอดฮิต" />
-          <Reveal className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3">
-            {locations.slice(0, 6).map((loc) => (
-              <Link
-                key={loc.id}
-                href={locationHref(loc.district || loc.province)}
-                data-reveal
-                className="group relative flex aspect-[4/3] items-end overflow-hidden rounded bg-ink text-white no-underline sm:aspect-[16/10]"
-              >
-                {loc.imageUrl && (
-                  <OptimizedImage
-                    src={loc.imageUrl}
-                    alt=""
-                    fill
-                    sizes="(max-width: 1024px) 50vw, 400px"
-                    className="tile-zoom object-cover"
-                  />
-                )}
-                <div className="absolute inset-0 bg-gradient-to-t from-ink/85 via-ink/10 to-transparent" aria-hidden="true" />
-                <span className="relative p-4 text-[18px] font-medium leading-tight sm:p-5 sm:text-[22px]">{loc.displayName}</span>
-              </Link>
-            ))}
-          </Reveal>
-        </section>
-      )}
-
-      {/* ── บริการสินเชื่อ ── */}
-      <section className="bg-mist py-14 sm:py-20">
-        <div className={`${SHELL} grid items-start gap-10 lg:grid-cols-[1.1fr_1fr] lg:gap-20`}>
-          <div>
-            <h2 className={`${H2} max-w-[16ch] text-balance`}>ซื้อบ้านไม่ใช่แค่หาทรัพย์ แต่ต้องผ่อนไหวด้วย</h2>
-            <p className="mt-5 max-w-[44ch] text-pretty text-[17px] leading-relaxed text-slate-ink">
-              ให้บริการในชลบุรี ฉะเชิงเทรา ระยอง ปทุมธานี และกรุงเทพมหานคร
-            </p>
-            <a
-              href={PRIMARY_CHAT_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="mt-8 inline-flex min-h-[52px] items-center rounded bg-blue-900 px-7 text-base font-semibold text-white hover:bg-ink"
-            >
-              ปรึกษาฟรีผ่าน {PRIMARY_CHAT_LABEL}
-            </a>
-          </div>
-          <ul className="m-0 list-none border-t border-[#C5D0E6] p-0">
-            {SERVICES.map((title) => (
-              <li key={title} className="border-b border-[#C5D0E6] py-5 text-[19px] font-medium leading-snug text-ink sm:py-6 sm:text-[21px]">
-                {title}
-              </li>
-            ))}
-          </ul>
-        </div>
-      </section>
-
-      {/* ── บทความน่าสนใจ ── */}
-      {blogs.length > 0 && (
-        <section className="border-t border-hairline">
-          <div className={`${SHELL} py-14 sm:py-20`}>
-            <SectionHeading title="บทความน่าสนใจ" href="/blogs" />
-            <div className="grid grid-cols-1 gap-x-7 gap-y-9 sm:grid-cols-3">
-              {blogs.map((blog) => <BlogCard key={blog.id} blog={blog} />)}
             </div>
           </div>
         </section>
       )}
 
-      {/* ── CTA ── */}
-      <section className="bg-mist">
-        <div className={`${SHELL} flex flex-col items-start gap-8 py-16 sm:py-24 lg:flex-row lg:items-end lg:justify-between`}>
+      {/* ── งบบ้านจากค่างวด ── */}
+      <BudgetPicker facets={facets} homes={budgetHomes(available)} />
+
+      {/* ── ทรัพย์แนะนำ (แท็บตามประเภท) ── */}
+      {recommendedProperties.length > 0 && <PropertyTabsSection initialProperties={recommendedProperties} totalCount={propertyCount} />}
+
+      {/* ── หมู่บ้าน 3 มิติ + ตัวเลขสำคัญ ── */}
+      <EstateStage pins={available.slice(0, 3).map(toPin)} stats={stats} />
+
+      {/* ── ทำเลยอดฮิต ── */}
+      {locations.length > 0 && (
+        <section className={`${SHELL} py-16 sm:py-24`}>
+          <SectionHeading title="ทำเลยอดฮิต" />
+          <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
+            {locations.slice(0, 6).map((loc, i) => {
+              // ทำเลที่มีหน้าของตัวเองบอกจำนวนได้ ทำเลที่ต้องพาไปหน้าอำเภอไม่บอก เพราะจะเป็นจำนวนของทั้งอำเภอ
+              const own = getAreaByName(loc.displayName) ?? getAreaByName(loc.displayName.split(' ')[0]);
+              const area = own ?? getAreaByName(loc.district || loc.province);
+              const count = own ? areaListings(cards, own).length : 0;
+              return (
+                <Link
+                  key={loc.id}
+                  href={area ? areaPath(area) : `/properties?location=${encodeURIComponent(loc.district || loc.province)}`}
+                  className={`photo-open group relative flex aspect-square items-end overflow-hidden rounded-[24px] bg-ink text-white no-underline sm:aspect-[4/3] lg:aspect-auto lg:h-[300px] ${AREA_SPAN[i]}`}
+                >
+                  {loc.imageUrl && (
+                    <OptimizedImage src={loc.imageUrl} alt="" fill sizes={`(max-width: 1024px) 50vw, ${AREA_SPAN[i] ? 660 : 330}px`} className="tile-zoom object-cover" />
+                  )}
+                  <div className="absolute inset-0 bg-gradient-to-t from-ink/85 via-ink/15 via-55% to-transparent" aria-hidden="true" />
+                  <span className="relative p-4 sm:p-6">
+                    <span className="block text-xl font-semibold leading-tight sm:text-[28px]">{loc.displayName}</span>
+                    {count > 0 && <span className="mt-1 block text-[15px] tabular-nums text-white/85">{count.toLocaleString('th-TH')} รายการ</span>}
+                  </span>
+                </Link>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      {/* ── บทความน่าสนใจ ── */}
+      {blogs.length > 0 && (
+        <section className={`${SHELL} pb-16 sm:pb-24`}>
+          <SectionHeading title="บทความน่าสนใจ" href="/blogs" />
+          <div className="grid grid-cols-1 gap-x-6 gap-y-10 sm:grid-cols-3">
+            {blogs.map((blog) => <BlogCard key={blog.id} blog={blog} />)}
+          </div>
+        </section>
+      )}
+
+      {/* ── บริการสินเชื่อ และช่องทางคุยกับทีมงาน ── */}
+      <section aria-labelledby="help-title" className="mx-auto max-w-[1360px] px-3 pb-5 sm:px-5">
+        <div className="grid gap-12 rounded-[36px] bg-blue-900 px-6 py-14 text-white sm:px-12 sm:py-20 lg:grid-cols-[1.25fr_1fr] lg:gap-20 lg:px-16">
           <div>
-            <h2 className="m-0 max-w-[18ch] text-balance text-[clamp(30px,4.2vw,54px)] font-light leading-[1.25] tracking-[-0.02em] text-ink">
-              ต้องการความช่วยเหลือในการหาบ้าน?
-            </h2>
-            <p className="mt-4 text-[17px] text-slate-ink">ทีมงานพร้อมตอบตลอด 24 ชั่วโมง</p>
+            <h2 id="help-title" className="m-0 max-w-[15ch] text-balance text-[clamp(32px,4.4vw,60px)] font-semibold leading-[1.22] tracking-[-0.02em]">ซื้อบ้านไม่ใช่แค่หาทรัพย์ แต่ต้องผ่อนไหวด้วย</h2>
+            <p className="mt-5 max-w-[42ch] text-pretty text-[17px] leading-relaxed text-white/85">
+              ทีมงานพร้อมตอบตลอด 24 ชั่วโมง ให้บริการในชลบุรี ฉะเชิงเทรา ระยอง ปทุมธานี และกรุงเทพมหานคร
+            </p>
+            <div className="mt-9 flex flex-wrap gap-3">
+              <a href={PRIMARY_CHAT_URL} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-14 items-center rounded-full bg-white px-8 text-[17px] font-semibold text-ink no-underline hover:bg-lamp">
+                ปรึกษาฟรีผ่าน {PRIMARY_CHAT_LABEL}
+              </a>
+              <Link href="/loan-services" className="inline-flex min-h-14 items-center rounded-full bg-white/15 px-8 text-[17px] font-semibold text-white no-underline hover:bg-white/25">
+                ดูบริการสินเชื่อ
+              </Link>
+            </div>
           </div>
-          <div className="flex flex-wrap gap-3">
-            <a
-              href={PRIMARY_CHAT_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex min-h-[52px] items-center rounded bg-blue-900 px-7 text-base font-semibold text-white hover:bg-ink"
-            >
-              ปรึกษาผ่าน {PRIMARY_CHAT_LABEL}
-            </a>
-            <Link
-              href="/properties"
-              className="inline-flex min-h-[52px] items-center rounded border border-blue-900 px-7 text-base font-semibold text-blue-900 no-underline hover:bg-white"
-            >
-              ดูทรัพย์ทั้งหมด (<span className="tabular-nums">{propertyCount.toLocaleString('th-TH')}+</span>)
-            </Link>
-          </div>
+          <ul className="m-0 grid list-none content-end gap-3 p-0">
+            {SERVICES.map((title) => (
+              <li key={title} className="rounded-[20px] bg-white/10 px-6 py-5 text-lg font-medium leading-snug sm:text-xl">{title}</li>
+            ))}
+          </ul>
         </div>
       </section>
     </>

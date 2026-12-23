@@ -41,7 +41,7 @@ export type PropertyCardPayload = Pick<
   | 'priceMax'
   | 'types'
 > & {
-  /** เก็บเฉพาะรูปแรกที่การ์ดต้องใช้ */
+  /** รูปบ้านจริงไม่เกิน 3 รูป รูปแรกคือรูปหลักของการ์ด */
   images: string[];
   project?: string;
   displayId?: string;
@@ -69,7 +69,7 @@ type PropertyWithExtras = Property & {
   tags?: string[];
 };
 
-export function toPropertyCardPayload(property: Property): PropertyCardPayload {
+export function toPropertyCardPayload(property: Property, photos?: string[]): PropertyCardPayload {
   const source = property as PropertyWithExtras;
   const firstImage = source.coverImageUrl || source.images?.[0] || '';
   const isInstallment = source.subListingType === 'installment_only' || source.directInstallment;
@@ -87,7 +87,7 @@ export function toPropertyCardPayload(property: Property): PropertyCardPayload {
     location: source.location,
     district: source.district,
     province: source.province,
-    images: firstImage ? [firstImage] : [],
+    images: photos?.length ? photos.slice(0, 3) : firstImage ? [firstImage] : [],
     status: source.status,
     lat: source.lat,
     lng: source.lng,
@@ -126,8 +126,8 @@ export function toPropertyCardPayload(property: Property): PropertyCardPayload {
 }
 
 /** การ์ดทั้งชุด พร้อมลำดับราคาตามช่วง */
-export function toListingCards(properties: Property[]): PropertyCardPayload[] {
+export function toListingCards(properties: Property[], photos?: Map<string, string[]>): PropertyCardPayload[] {
   const order = [...properties].sort((a, b) => (Number(a.price) || 0) - (Number(b.price) || 0));
   const rank = new Map(order.map((property, index) => [property.id, index]));
-  return properties.map((property) => ({ ...toPropertyCardPayload(property), priceRank: rank.get(property.id) }));
+  return properties.map((property) => ({ ...toPropertyCardPayload(property, photos?.get(property.id)), priceRank: rank.get(property.id) }));
 }

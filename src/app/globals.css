@@ -10,12 +10,22 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-prompt), sans-serif;
   --font-mono: var(--font-geist-mono);
-  /* หน้าแรก: กรมท่าเข้ม พื้นหมอก ไฟหน้าต่าง */
-  --color-ink: #0a1b45;
-  --color-mist: #eef2f9;
-  --color-lamp: #facc15;
-  --color-slate-ink: #4a5878;
-  --color-hairline: #dce4f2;
+  /* รูปบ้านเป็นตัวให้สี ส่วนอื่นเป็นขาว หมึก และน้ำเงินสดตัวเดียวสำหรับสิ่งที่กดได้ */
+  --color-ink: #0b1330;
+  --color-night: #0a1b45;
+  --color-mist: #f1f4fb;
+  --color-lamp: #ffc93c;
+  --color-slate-ink: #525d78;
+  --color-hairline: #e2e7f2;
+  /* ปุ่มและลิงก์ทั้งเว็บใช้ชื่อ blue-900/800/700 อยู่แล้ว เปลี่ยนสีที่นี่ที่เดียว */
+  --color-blue-900: #2142e7;
+  --color-blue-800: #1731bd;
+  --color-blue-700: #2142e7;
+}
+
+/* มุมโค้งของ class "rounded" ทั้งเว็บ */
+@theme {
+  --radius: 14px;
 }
 
 body {
@@ -78,169 +88,344 @@ a, button {
   gap: 0.5rem;
 }
 
-/* ── หน้าแรก: แบนเนอร์เรียงเป็นวง (CSS 3D) ── */
-
-/* จอเล็ก: เต็มความกว้าง ปัดตามนิ้ว  จอใหญ่: ใบกลางเต็มใบ ใบข้างเอียงเข้าหาคนดู */
-.banner {
-  --gap: 100%;
-  --tilt: 0deg;
-  --depth: 0px;
-  --play: 7s;
-  overflow: hidden;
-}
-
-.banner-stage {
-  position: relative;
-  width: 100%;
+/* ── หน้าแรก: แบนเนอร์ 16:9 เต็มใบ มือถือปัด จอใหญ่เรียงเป็นแผง ใบที่เลือกกางออก ── */
+.banners {
+  container-type: inline-size;
+  max-width: 1720px;
   margin-inline: auto;
-  aspect-ratio: var(--ratio);
-  touch-action: pan-y;
 }
 
-.banner-slide {
-  /* --o ระยะจากใบกลาง, --drag ระยะที่กำลังลาก, --c จำกัดไว้ที่ใบข้าง, --d ความไกล 0–1 */
-  --p: calc(var(--o) + var(--drag, 0));
-  --c: clamp(-1, var(--p), 1);
-  --d: max(var(--c), -1 * var(--c));
+.panels {
+  --gap: 10px;
+  display: flex;
+  gap: var(--gap);
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: 12px;
+  padding: 4px 12px 0;
+  scrollbar-width: none;
+}
+
+.panels::-webkit-scrollbar {
+  display: none;
+}
+
+.panel {
+  position: relative;
+  flex: 0 0 94%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 18px;
+  background: var(--color-mist);
+  scroll-snap-align: center;
+}
+
+.panel-banner {
   position: absolute;
   inset: 0;
-  overflow: hidden;
-  background: #16295c;
-  transform:
-    translateX(calc(var(--p) * var(--gap)))
-    translateZ(calc(var(--d) * var(--depth)))
-    rotateY(calc(var(--c) * var(--tilt)));
-  transition: transform 0.75s cubic-bezier(0.22, 0.8, 0.2, 1), opacity 0.4s ease-out;
 }
 
-.banner-slide::after {
+/* แบนเนอร์หลายใบพื้นขาว เส้นบาง ๆ ช่วยให้เห็นขอบบนหน้าเว็บสีขาว */
+.panel::after {
   content: '';
   position: absolute;
   inset: 0;
-  background: #0a1b45;
-  opacity: calc(var(--d) * 0.55);
-  transition: opacity 0.75s ease-out;
+  z-index: 3;
+  border: 1px solid rgb(11 19 48 / 0.1);
+  border-radius: inherit;
   pointer-events: none;
 }
 
-.banner-slide[data-far] {
-  opacity: 0;
-  pointer-events: none;
+.panel-banner:focus-visible {
+  z-index: 4;
+  outline: 3px solid var(--color-blue-900);
+  outline-offset: -4px;
+  border-radius: inherit;
 }
 
-.banner-stage[data-dragging] .banner-slide,
-.banner-stage[data-dragging] .banner-slide::after {
-  transition: none;
+.panel-tab,
+.panels-timer {
+  display: none;
 }
 
-@media (min-width: 768px) {
-  .banner {
-    --gap: 88%;
-    --tilt: -26deg;
-    --depth: -190px;
-    padding-top: 24px;
+@media (min-width: 1024px) {
+  .panels {
+    --slim: clamp(52px, 5cqw, 80px);
+    --open: calc(100cqw - 40px - (var(--slim) + var(--gap)) * var(--others));
+    height: min(calc(var(--open) * 9 / 16 + 4px), 720px);
+    padding-inline: 20px;
+    overflow: hidden;
   }
 
-  .banner-stage {
-    /* สูงพอดีจอแรก ให้เห็นกล่องค้นหาโดยไม่ต้องเลื่อน */
-    width: min(82vw, 1180px, max(620px, calc((100svh - 400px) * var(--ratio))));
-    perspective: 1500px;
+  .panel {
+    flex: 0 0 var(--slim);
+    aspect-ratio: auto;
+    min-width: 0;
+    border-radius: 24px;
+    transition: flex-grow 0.8s cubic-bezier(0.3, 0.9, 0.2, 1);
   }
 
-  .banner-slide {
+  .panel[data-open] {
+    flex-grow: 1;
+  }
+
+  /* แบนเนอร์มีขนาดเท่าตอนกางเสมอ แผงแค่เปิดให้เห็นมากขึ้น รูปจึงไม่ยืดหดระหว่างเปลี่ยน */
+  .panel-banner {
+    right: auto;
+    left: 50%;
+    width: var(--open);
+    transform: translateX(-50%);
+  }
+
+  .panel:not([data-open]) .panel-banner {
+    visibility: hidden;
+    transition: visibility 0s 0.4s;
+  }
+
+  .panel-tab {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    display: flex;
+    cursor: pointer;
+    align-items: flex-end;
+    justify-content: center;
+    padding: 0 0 28px;
+    border: 0;
+    background: var(--color-ink);
+    color: #ffffff;
+    font-size: 17px;
+    font-weight: 500;
+    transition: opacity 0.4s;
+  }
+
+  .panel-tab::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    background: linear-gradient(0deg, rgb(8 13 34 / 0.9) 0%, rgb(8 13 34 / 0.5) 45%, rgb(8 13 34 / 0.05) 80%);
+  }
+
+  .panel-tab span {
+    position: relative;
+    z-index: 1;
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+    white-space: nowrap;
+  }
+
+  .panel[data-open] .panel-tab {
+    visibility: hidden;
+    opacity: 0;
+    transition: opacity 0.35s, visibility 0s 0.35s;
+  }
+
+  .panel-tab:focus-visible {
+    outline: 3px solid #ffffff;
+    outline-offset: -8px;
+    border-radius: 24px;
+  }
+
+  .panels-timer {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 44px;
+  }
+
+  .panels-timer > span {
+    width: 36px;
+    height: 4px;
+    overflow: hidden;
     border-radius: 4px;
+    background: #d5ddf3;
   }
 
-  .banner-slide:not([aria-hidden='true']) {
-    cursor: grab;
+  .panels-timer i {
+    display: block;
+    height: 100%;
+    background: var(--color-blue-900);
+    transform-origin: left;
+    animation: panel-play 7s linear both;
   }
 
-  .banner-slide[aria-hidden='true'] {
+  .panels-timer button {
+    display: flex;
+    width: 44px;
+    height: 44px;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    border-radius: 999px;
+    background: none;
+    color: var(--color-ink);
     cursor: pointer;
   }
 
-  .banner-stage[data-dragging] .banner-slide {
-    cursor: grabbing;
+  .panels-timer button:hover {
+    background: var(--color-mist);
   }
-}
 
-.banner-controls {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  padding-top: 4px;
-}
-
-.banner-button {
-  display: flex;
-  width: 44px;
-  height: 44px;
-  align-items: center;
-  justify-content: center;
-  border-radius: 999px;
-  color: #c9d5f2;
-}
-
-.banner-button:hover {
-  background: rgb(255 255 255 / 0.12);
-  color: #ffffff;
-}
-
-.banner-dot {
-  display: flex;
-  height: 44px;
-  align-items: center;
-  padding-inline: 5px;
-}
-
-.banner-dot > span {
-  display: block;
-  width: 14px;
-  height: 4px;
-  overflow: hidden;
-  border-radius: 2px;
-  background: rgb(255 255 255 / 0.32);
-  transition: width 0.4s cubic-bezier(0.22, 0.8, 0.2, 1);
-}
-
-.banner-dot:hover > span {
-  background: rgb(255 255 255 / 0.6);
-}
-
-.banner-dot[aria-current] > span {
-  width: 44px;
-}
-
-.banner-dot i {
-  display: block;
-  height: 100%;
-  background: #facc15;
-  transform-origin: left;
-  animation: banner-play var(--play) linear both;
-}
-
-.banner[data-paused] .banner-dot i,
-.banner:focus-within:has(:focus-visible) .banner-dot i,
-.banner:has(.banner-stage[data-dragging]) .banner-dot i {
-  animation-play-state: paused;
-}
-
-@media (hover: hover) {
-  .banner-stage:hover ~ .banner-controls .banner-dot i {
+  .banners[data-paused] .panels-timer i,
+  .banners:has(.panels:hover) .panels-timer i,
+  .banners:has(:focus-visible) .panels-timer i {
     animation-play-state: paused;
   }
 }
 
-.banner-button:focus-visible,
-.banner-dot:focus-visible {
-  outline: 2px solid #ffffff;
-  outline-offset: -4px;
+/* ผู้ที่ปิดภาพเคลื่อนไหวไว้: ไม่เปลี่ยนใบเอง และสลับใบทันที */
+@media (prefers-reduced-motion: reduce) {
+  .panels-timer {
+    display: none;
+  }
+
+  .panels-timer i {
+    animation: none;
+  }
+
+  .panel,
+  .panel-tab {
+    transition: none;
+  }
 }
 
-@keyframes banner-play {
+@keyframes panel-play {
   from { transform: scaleX(0); }
-  to { transform: scaleX(1); }
+}
+
+.select-chevron {
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23525d78' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E") no-repeat right var(--chevron, 0px) center;
+  padding-right: calc(20px + var(--chevron, 0px));
+  text-overflow: ellipsis;
+}
+
+/* ── หน้าแรก: เลื่อนค่างวดหางบบ้าน ── */
+.budget-range {
+  display: block;
+  width: 100%;
+  height: 44px;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+.budget-range::-webkit-slider-runnable-track {
+  height: 12px;
+  border-radius: 12px;
+  background: linear-gradient(90deg, var(--color-blue-900) var(--filled), #d5ddf3 var(--filled));
+}
+
+.budget-range::-moz-range-track {
+  height: 12px;
+  border-radius: 12px;
+  background: linear-gradient(90deg, var(--color-blue-900) var(--filled), #d5ddf3 var(--filled));
+}
+
+.budget-range::-webkit-slider-thumb {
+  width: 36px;
+  height: 36px;
+  margin-top: -12px;
+  appearance: none;
+  border: 10px solid #ffffff;
+  border-radius: 50%;
+  background: var(--color-blue-900);
+  box-shadow: 0 3px 12px rgb(11 19 48 / 0.3);
+}
+
+.budget-range::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border: 10px solid #ffffff;
+  border-radius: 50%;
+  background: var(--color-blue-900);
+  box-shadow: 0 3px 12px rgb(11 19 48 / 0.3);
+}
+
+.budget-range:focus-visible {
+  outline: 3px solid var(--color-blue-900);
+  outline-offset: 4px;
+  border-radius: 12px;
+}
+
+.budget-stack {
+  display: grid;
+  height: clamp(320px, 44vw, 520px);
+  grid-template-columns: 1.55fr 1fr;
+  grid-template-rows: 1fr 1fr;
+  gap: 12px;
+}
+
+.budget-home {
+  position: relative;
+  overflow: hidden;
+  border-radius: 22px;
+  background: #d5ddf3;
+}
+
+.budget-home:first-child {
+  grid-row: span 2;
+}
+
+.budget-price {
+  position: absolute;
+  bottom: 12px;
+  left: 12px;
+  border-radius: 999px;
+  background: #ffffff;
+  padding: 6px 14px;
+  color: #0b1330;
+  font-weight: 600;
+}
+
+.budget-home:hover .budget-price {
+  background: #0b1330;
+  color: #ffffff;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .budget-home {
+    animation: budget-in 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+
+  @keyframes budget-in {
+    from { opacity: 0; transform: scale(0.94); }
+  }
+
+  /* รูปค่อย ๆ เปิดเต็มกรอบตามการเลื่อน เบราว์เซอร์ทำเอง ไม่ใช้ JS */
+  @supports (animation-timeline: view()) {
+    .photo-open {
+      animation: photo-open linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 70%;
+    }
+
+    @keyframes photo-open {
+      from { clip-path: inset(14% 7% 0 7% round 28px); }
+      to { clip-path: inset(0 0 0 0 round 24px); }
+    }
+  }
+}
+
+/* ── กดการ์ดแล้วรูปขยายไปเป็นรูปแรกของหน้ารายละเอียด ── */
+::view-transition-group(.photo-morph) {
+  animation-duration: 0.42s;
+  animation-timing-function: cubic-bezier(0.3, 0.9, 0.2, 1);
+}
+
+::view-transition-old(.photo-morph),
+::view-transition-new(.photo-morph) {
+  height: 100%;
+  object-fit: cover;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none;
+  }
 }
 
 /* ── หน้าแรก: ฉากหมู่บ้าน 3 มิติแบบตรึงจอ ── */
@@ -321,12 +506,12 @@ html[data-sorting]::view-transition-group(*) {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .banner-slide,
-  .banner-slide::after {
+  .panel,
+  .panel-copy {
     transition: none;
   }
 
-  .banner-dot i {
+  .panel-timer i {
     animation: none;
   }
 }

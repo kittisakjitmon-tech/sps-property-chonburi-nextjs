@@ -11,7 +11,7 @@ export default function BlogCard({ blog, eager = false, excerpt = false, heading
 }) {
   return (
     <article className="group relative flex flex-col">
-      <div className="relative aspect-[3/2] overflow-hidden rounded bg-mist">
+      <div className="relative aspect-[3/2] overflow-hidden rounded-[20px] bg-mist">
         {blog.image && (
           <OptimizedImage
             src={blog.image}
@@ -24,7 +24,7 @@ export default function BlogCard({ blog, eager = false, excerpt = false, heading
         )}
       </div>
       <Heading className="m-0 pt-4 text-[17px] font-medium leading-snug text-pretty text-ink">
-        <Link href={getBlogPath(blog)} className="text-ink no-underline after:absolute after:inset-0 after:content-[''] group-hover:underline">{blog.title}</Link>
+        <Link href={getBlogPath(blog)} className="text-ink no-underline after:absolute after:inset-0 after:content-[''] group-hover:text-blue-900">{blog.title}</Link>
       </Heading>
       {excerpt && <p className="m-0 mt-2 line-clamp-2 text-[15px] leading-relaxed text-slate-ink">{blog.excerpt}</p>}
       {blog.createdAt && <time dateTime={blog.createdAt} className="mt-2 text-sm text-slate-ink">{thaiDate(blog.createdAt)}</time>}

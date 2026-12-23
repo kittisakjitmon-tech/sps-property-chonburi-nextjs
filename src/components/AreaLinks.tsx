@@ -12,7 +12,7 @@ export default function AreaLinks({ cards }: { cards: PropertyCardPayload[] }) {
 
   return (
     <nav aria-labelledby="area-links" className="border-t border-hairline bg-mist">
-      <div className="mx-auto max-w-[1240px] px-5 py-12 sm:px-8 sm:py-16">
+      <div className="mx-auto max-w-[1360px] px-5 py-12 sm:px-8 sm:py-16">
         <h2 id="area-links" className="m-0 text-2xl font-medium text-ink">เลือกตามทำเล</h2>
         <ul className="m-0 mt-6 grid list-none gap-x-10 gap-y-6 p-0 sm:grid-cols-2 lg:grid-cols-3">
           {areas.map(({ area, count }) => (

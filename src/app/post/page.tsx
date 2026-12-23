@@ -1,5 +1,6 @@
 'use client';
 
+import PageHero from '@/components/PageHero';
 import { useState } from 'react';
 import Link from 'next/link';
 import { 
@@ -220,7 +221,7 @@ export default function PostPropertyPage() {
   // Success state
   if (success) {
     return (
-      <div className="min-h-screen bg-slate-50">
+      <div className="min-h-screen bg-white">
         <div className="max-w-7xl mx-auto px-4 py-16">
           <div className="bg-white rounded-2xl shadow-sm p-8 max-w-md mx-auto text-center">
             <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
@@ -261,20 +262,8 @@ export default function PostPropertyPage() {
   ];
 
   return (
-    <div className="min-h-screen bg-slate-50">
-      {/* Hero Section */}
-      <section 
-        className="relative bg-cover bg-center py-20"
-        style={{
-          backgroundImage: `url('https://images.unsplash.com/photo-1560518883-ce09059eeffa?w=1600&q=80')`,
-        }}
-      >
-        <div className="absolute inset-0 bg-black/50" />
-        <div className="relative max-w-5xl mx-auto px-4 text-center">
-          <h1 className="text-4xl sm:text-5xl font-bold text-white mb-4">ลงประกาศฟรี</h1>
-          <p className="text-xl text-white/80">ไม่มีค่าใช้จ่ายแอบแฝง สะดวก รวดเร็ว</p>
-        </div>
-      </section>
+    <div className="min-h-screen bg-white">
+      <PageHero title="ลงประกาศฟรี" text="ไม่มีค่าใช้จ่ายแอบแฝง สะดวก รวดเร็ว" photo="/home/banner-agent.webp" />
 
       {/* Main Content */}
       <section className="py-12">
@@ -284,7 +273,7 @@ export default function PostPropertyPage() {
             <div className="lg:col-span-7">
               <div className="bg-white rounded-2xl shadow-sm overflow-hidden">
                 {/* Progress Stepper */}
-                <div className="bg-gradient-to-r from-blue-50 via-blue-50/80 to-blue-50 px-6 sm:px-8 py-6 border-b border-blue-200">
+                <div className="bg-mist px-6 sm:px-8 py-6 border-b border-blue-200">
                   <div className="flex flex-col items-center justify-center">
                     {/* Steps Circles */}
                     <div className="flex items-center justify-between w-full mb-4">

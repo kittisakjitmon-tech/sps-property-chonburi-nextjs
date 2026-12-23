@@ -30,7 +30,7 @@ const InputField = forwardRef<HTMLInputElement, InputFieldProps>(function InputF
   return (
     <div>
       <label htmlFor={id} className="block text-sm font-medium text-slate-700 mb-1.5">
-        {label} {optional ? <span className="font-normal text-slate-500">(ไม่บังคับ)</span> : '*'}
+        {label} {optional ? <span className="font-normal text-slate-ink">(ไม่บังคับ)</span> : '*'}
       </label>
       <input
         {...inputProps}
@@ -245,7 +245,7 @@ export default function LeadForm({ propertyId = '', propertyTitle = '', titled =
         <button
           type="submit"
           disabled={isLoading}
-          className="w-full min-h-[52px] rounded bg-blue-900 text-base font-semibold text-white hover:bg-ink disabled:opacity-60 disabled:cursor-not-allowed transition-all flex items-center justify-center gap-2"
+          className="w-full min-h-[52px] rounded-full bg-blue-900 text-base font-semibold text-white hover:bg-ink disabled:opacity-60 disabled:cursor-not-allowed transition-all flex items-center justify-center gap-2"
         >
           {isLoading ? <><span className="inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" aria-hidden="true" />กำลังส่งข้อมูล…</> : 'ส่งคำขอนัดชม'}
         </button>

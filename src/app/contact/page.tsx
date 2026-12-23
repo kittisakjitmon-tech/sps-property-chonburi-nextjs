@@ -1,5 +1,6 @@
 'use client';
 
+import PageHero from '@/components/PageHero';
 import { useState } from 'react';
 import { MapPin, Globe, Mail, Clock, Phone, MessageCircle, Send } from 'lucide-react';
 import { createInquiry } from '@/lib/firestore';
@@ -70,20 +71,8 @@ export default function ContactPage() {
   ];
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      {/* Hero Section */}
-      <section
-        className="relative bg-cover bg-center py-20"
-        style={{
-          backgroundImage: `url('https://images.unsplash.com/photo-1560518883-ce09059eeffa?w=1600&q=80')`,
-        }}
-      >
-        <div className="absolute inset-0 bg-black/50" />
-        <div className="relative max-w-5xl mx-auto px-4 text-center">
-          <h1 className="text-4xl sm:text-5xl font-bold text-white mb-4">ติดต่อเรา</h1>
-          <p className="text-xl text-white/80">บ้านคอนโดสวย อมตะซิตี้ ชลบุรี</p>
-        </div>
-      </section>
+    <div className="min-h-screen bg-white">
+      <PageHero title="ติดต่อเรา" text="นัดชมบ้าน สอบถามสินเชื่อ หรือฝากขายบ้าน ทีมงานพร้อมตอบทุกวัน" photo="/home/banner-estate.webp" />
 
       {/* Main Content */}
       <section className="py-12">
@@ -229,7 +218,7 @@ export default function ContactPage() {
 
                   <div>
                     <label htmlFor="contact-message" className="block text-sm font-medium text-gray-700 mb-1">
-                      ข้อความ <span className="text-gray-400">(ถ้ามี)</span>
+                      ข้อความ <span className="text-slate-ink">(ถ้ามี)</span>
                     </label>
                     <textarea
                       id="contact-message"

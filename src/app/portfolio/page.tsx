@@ -1,9 +1,9 @@
 "use client";
 
+import PageHero from '@/components/PageHero';
 import { useState, useEffect, useRef } from "react";
 import Image from "next/image";
 import {
-  Phone,
   MessageCircle,
   Mail,
   MapPin,
@@ -14,7 +14,6 @@ import {
   Zap,
   CheckCircle,
   ArrowRight,
-  ChevronDown,
   X,
   ChevronLeft,
   ChevronRight,
@@ -444,56 +443,15 @@ export default function PortfolioPage() {
 
   return (
     <div className="min-h-screen bg-white">
-      {/* Hero Section */}
-      <section className="relative h-[60vh] min-h-[400px] flex items-center justify-center overflow-hidden">
-        <div className="absolute inset-0 bg-gradient-to-br from-blue-900 via-blue-800 to-indigo-900">
-          <Image
-            src="https://images.unsplash.com/photo-1560518883-ce09059eeffa?w=1920"
-            alt="Portfolio Hero"
-            fill
-            className="object-cover opacity-30"
-            priority
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
+      <PageHero title="ผลงานการโอนบ้าน 500+ ราย" text="บริการโอนบ้าน คอนโด ที่ดิน ในพื้นที่ อมตะ ชลบุรี ศรีราชา พานทอง" photo="/home/banner-buy.webp">
+        <div className="mt-7 flex flex-wrap gap-3">
+          <button type="button" onClick={() => document.getElementById('gallery')?.scrollIntoView({ behavior: 'smooth' })} className="inline-flex min-h-14 items-center rounded-full bg-white px-8 text-[17px] font-semibold text-ink hover:bg-lamp">ดูผลงาน</button>
+          <Link href="/contact" className="inline-flex min-h-14 items-center rounded-full bg-white/20 px-8 text-[17px] font-semibold text-white no-underline hover:bg-white/30">ปรึกษาฟรี</Link>
         </div>
-
-        <div className="relative z-10 text-center px-4 max-w-4xl mx-auto">
-          <div className="animate-bounceIn">
-            <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold text-white mb-6">
-              ผลงานการโอนบ้าน
-              <span className="block text-amber-400">500+ ราย</span>
-            </h1>
-            <p className="text-xl text-white/90 mb-8 max-w-2xl mx-auto">
-              บริการโอนบ้าน คอนโด ที่ดิน ในพื้นที่<br />
-              <span className="text-amber-300 font-semibold">อมตะ ชลบุรี ศรีราชา พานทอง</span>
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-4 justify-center animate-fadeInUp delay-200">
-            <button
-              onClick={() => document.getElementById('gallery')?.scrollIntoView({ behavior: 'smooth' })}
-              className="px-8 py-3 bg-amber-500 text-white font-semibold rounded-xl hover:bg-amber-600 transition-all shadow-lg hover:shadow-xl hover:scale-105"
-            >
-              ดูผลงาน
-            </button>
-            <Link
-              href="/contact"
-              className="px-8 py-3 bg-white/10 backdrop-blur text-white font-semibold rounded-xl hover:bg-white/20 transition-all border border-white/30 hover:scale-105"
-            >
-              ปรึกษาฟรี
-            </Link>
-          </div>
-        </div>
-
-        <button
-          onClick={() => document.getElementById('gallery')?.scrollIntoView({ behavior: 'smooth' })}
-          className="absolute bottom-8 left-1/2 -translate-x-1/2 text-white/80 hover:text-white animate-bounce"
-        >
-          <ChevronDown className="h-8 w-8" />
-        </button>
-      </section>
+      </PageHero>
 
       {/* Stats Section */}
-      <section className="py-12 bg-gray-50 border-y border-gray-200">
+      <section className="py-12 bg-white">
         <div className="max-w-7xl mx-auto px-4">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
             <AnimatedSection delay={0} className="text-center group">
@@ -505,21 +463,21 @@ export default function PortfolioPage() {
             </AnimatedSection>
             <AnimatedSection delay={100} className="text-center group">
               <div className="flex items-center justify-center gap-2 mb-2">
-                <Clock className="h-8 w-8 text-blue-600 group-hover:scale-125 transition-transform" />
+                <Clock className="h-8 w-8 text-blue-600" />
                 <span className="text-4xl font-bold text-gray-900"><AnimatedCounter end={5} suffix=" ปี" /></span>
               </div>
               <p className="text-gray-600">ประสบการณ์</p>
             </AnimatedSection>
             <AnimatedSection delay={200} className="text-center group">
               <div className="flex items-center justify-center gap-2 mb-2">
-                <Star className="h-8 w-8 text-amber-500 fill-amber-500 group-hover:scale-125 transition-transform" />
+                <Star className="h-8 w-8 text-blue-600" />
                 <span className="text-4xl font-bold text-gray-900"><AnimatedCounter end={98} suffix="%" /></span>
               </div>
               <p className="text-gray-600">ลูกค้าพึงพอใจ</p>
             </AnimatedSection>
             <AnimatedSection delay={300} className="text-center group">
               <div className="flex items-center justify-center gap-2 mb-2">
-                <Shield className="h-8 w-8 text-purple-600 group-hover:scale-125 transition-transform" />
+                <Shield className="h-8 w-8 text-blue-600" />
                 <span className="text-4xl font-bold text-gray-900"><AnimatedCounter end={100} suffix="%" /></span>
               </div>
               <p className="text-gray-600">โอนสำเร็จ</p>
@@ -542,27 +500,27 @@ export default function PortfolioPage() {
 
           <div className="grid md:grid-cols-3 gap-8">
             <AnimatedSection delay={0}>
-              <div className="bg-gradient-to-br from-blue-50 to-indigo-50 rounded-2xl p-8 border border-blue-100 hover:shadow-xl hover:-translate-y-2 transition-all duration-300 h-full">
-                <div className="w-14 h-14 bg-blue-600 rounded-xl flex items-center justify-center mb-6 hover:scale-110 transition-transform">
-                  <Zap className="h-7 w-7 text-white" />
+              <div className="bg-mist rounded-[24px] p-8 h-full">
+                <div className="mb-6">
+                  <Zap className="h-9 w-9 text-blue-900" />
                 </div>
                 <h3 className="text-xl font-bold text-gray-900 mb-3">รวดเร็ว</h3>
                 <p className="text-gray-600">โอนเสร็จภายใน 7-14 วัน ไม่ต้องรอนาน</p>
               </div>
             </AnimatedSection>
             <AnimatedSection delay={100}>
-              <div className="bg-gradient-to-br from-green-50 to-emerald-50 rounded-2xl p-8 border border-green-100 hover:shadow-xl hover:-translate-y-2 transition-all duration-300 h-full">
-                <div className="w-14 h-14 bg-green-600 rounded-xl flex items-center justify-center mb-6 hover:scale-110 transition-transform">
-                  <Shield className="h-7 w-7 text-white" />
+              <div className="bg-mist rounded-[24px] p-8 h-full">
+                <div className="mb-6">
+                  <Shield className="h-9 w-9 text-blue-900" />
                 </div>
                 <h3 className="text-xl font-bold text-gray-900 mb-3">ถูกต้อง</h3>
                 <p className="text-gray-600">เอกสารครบถ้วน ตรวจสอบได้ ปลอดภัย 100%</p>
               </div>
             </AnimatedSection>
             <AnimatedSection delay={200}>
-              <div className="bg-gradient-to-br from-amber-50 to-orange-50 rounded-2xl p-8 border border-amber-100 hover:shadow-xl hover:-translate-y-2 transition-all duration-300 h-full">
-                <div className="w-14 h-14 bg-amber-500 rounded-xl flex items-center justify-center mb-6 hover:scale-110 transition-transform">
-                  <Users className="h-7 w-7 text-white" />
+              <div className="bg-mist rounded-[24px] p-8 h-full">
+                <div className="mb-6">
+                  <Users className="h-9 w-9 text-blue-900" />
                 </div>
                 <h3 className="text-xl font-bold text-gray-900 mb-3">ใส่ใจ</h3>
                 <p className="text-gray-600">ดูแลทุกขั้นตอน ให้คำปรึกษาตลอดการทำงาน</p>
@@ -573,7 +531,7 @@ export default function PortfolioPage() {
       </section>
 
       {/* Process Section */}
-      <section className="py-16 md:py-24 bg-gray-50">
+      <section className="mx-3 rounded-[36px] bg-mist py-16 sm:mx-5 md:py-24">
         <div className="max-w-7xl mx-auto px-4">
           <AnimatedSection className="text-center mb-12">
             <h2 className="text-3xl md:text-4xl font-bold text-gray-900 mb-4">
@@ -592,8 +550,8 @@ export default function PortfolioPage() {
               { step: 4, title: "เสร็จสิ้น", desc: "รับโฉนด เอกสารการโอนครบถ้วน", icon: CheckCircle },
             ].map((item, index) => (
               <AnimatedSection key={item.step} delay={index * 100}>
-                <div className="relative bg-white rounded-2xl p-6 shadow-sm border border-gray-100 hover:shadow-xl hover:-translate-y-2 transition-all duration-300 h-full">
-                  <div className="absolute -top-4 left-6 w-8 h-8 bg-amber-500 rounded-full flex items-center justify-center text-white font-bold shadow-lg hover:scale-110 transition-transform">
+                <div className="relative h-full rounded-[24px] bg-white p-6">
+                  <div className="absolute -top-4 left-6 flex h-9 w-9 items-center justify-center rounded-full bg-ink font-semibold text-white">
                     {item.step}
                   </div>
                   <div className="pt-4">
@@ -690,7 +648,7 @@ export default function PortfolioPage() {
       </section>
 
       {/* Testimonials Section */}
-      <section className="py-16 md:py-24 bg-gradient-to-br from-blue-900 via-blue-800 to-indigo-900">
+      <section className="mx-3 rounded-[36px] bg-ink py-16 sm:mx-5 md:py-24">
         <div className="max-w-7xl mx-auto px-4">
           <AnimatedSection className="text-center mb-12">
             <h2 className="text-3xl md:text-4xl font-bold text-white mb-4">
@@ -704,20 +662,20 @@ export default function PortfolioPage() {
           <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
             {testimonials.map((item, index) => (
               <AnimatedSection key={index} delay={index * 100}>
-                <div className="bg-white/10 backdrop-blur-sm rounded-2xl p-6 border border-white/20 hover:bg-white/20 hover:scale-105 transition-all duration-300 h-full flex flex-col">
+                <div className="flex h-full flex-col rounded-[24px] bg-white/10 p-6">
                   <div className="flex gap-1 mb-4">
                     {[...Array(item.rating)].map((_, i) => (
-                      <Star key={i} className="h-4 w-4 text-amber-400 fill-amber-400" />
+                      <Star key={i} className="h-4 w-4 text-lamp fill-lamp" />
                     ))}
                   </div>
                   <p className="text-white/90 mb-6 flex-1 text-sm leading-relaxed">"{item.review}"</p>
                   <div className="flex items-start gap-3 pt-4 border-t border-white/10">
-                    <div className="w-12 h-12 bg-gradient-to-br from-amber-400 to-orange-500 rounded-full flex items-center justify-center text-white font-bold text-lg shadow-lg">
+                    <div className="flex h-12 w-12 items-center justify-center rounded-full bg-lamp text-lg font-semibold text-ink">
                       {item.avatar || item.name[0]}
                     </div>
                     <div className="flex-1">
                       <p className="font-semibold text-white">{item.name}</p>
-                      <p className="text-amber-300 text-xs mb-1">{item.job}</p>
+                      <p className="text-white/80 text-xs mb-1">{item.job}</p>
                       <p className="text-white/60 text-xs flex items-center gap-1">
                         <MapPin className="h-3 w-3" />
                         {item.location}
@@ -744,27 +702,27 @@ export default function PortfolioPage() {
           </AnimatedSection>
 
           <AnimatedSection className="grid grid-cols-2 md:grid-cols-4 gap-4 max-w-2xl mx-auto">
-            {["อมตะ", "ชลบุรี", "ศรีราชา", "พานทอง"].map((area, index) => (
-              <button
-                key={area}
-                className="px-4 py-4 bg-gradient-to-br from-blue-50 to-indigo-50 hover:from-blue-100 hover:to-indigo-100 border border-blue-200 hover:border-blue-300 rounded-xl text-gray-700 hover:text-blue-700 font-medium transition-all hover:scale-105 flex items-center justify-center gap-2 shadow-sm hover:shadow-md"
-                style={{ animationDelay: `${index * 30}ms` }}
+            {[
+              { name: "อมตะซิตี้", slug: "amata-city-chonburi" },
+              { name: "ชลบุรี", slug: "chonburi" },
+              { name: "ศรีราชา", slug: "si-racha" },
+              { name: "พานทอง", slug: "phan-thong" },
+            ].map((area) => (
+              <Link
+                key={area.slug}
+                href={`/area/${area.slug}`}
+                className="flex min-h-14 items-center justify-center gap-2 rounded-full bg-mist px-4 font-medium text-ink no-underline hover:bg-ink hover:text-white"
               >
-                <MapPin className="h-5 w-5 text-blue-500" />
-                {area}
-              </button>
+                <MapPin className="h-5 w-5" aria-hidden="true" />
+                {area.name}
+              </Link>
             ))}
           </AnimatedSection>
         </div>
       </section>
 
       {/* CTA Section */}
-      <section className="py-16 md:py-24 bg-amber-500 relative overflow-hidden">
-        <div className="absolute inset-0 opacity-10">
-          <div className="absolute top-10 left-10 w-40 h-40 bg-white rounded-full animate-pulse" />
-          <div className="absolute bottom-10 right-10 w-60 h-60 bg-white rounded-full animate-pulse" />
-          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-80 h-80 bg-white rounded-full animate-pulse" />
-        </div>
+      <section className="relative mx-3 my-5 overflow-hidden rounded-[36px] bg-blue-900 py-16 sm:mx-5 md:py-24">
         <div className="max-w-4xl mx-auto px-4 text-center relative z-10">
           <AnimatedSection>
             <h2 className="text-3xl md:text-4xl font-bold text-white mb-6">
@@ -777,7 +735,7 @@ export default function PortfolioPage() {
           <AnimatedSection delay={200} className="flex flex-wrap gap-4 justify-center">
             <Link
               href="/contact"
-              className="inline-flex items-center gap-2 px-8 py-4 bg-amber-600 text-white font-bold rounded-xl hover:bg-amber-700 transition-all shadow-lg hover:scale-110 hover:shadow-xl"
+              className="inline-flex min-h-14 items-center gap-2 rounded-full bg-white px-8 font-semibold text-ink no-underline hover:bg-lamp"
             >
               <Mail className="h-5 w-5" />
               ติดต่อเรา

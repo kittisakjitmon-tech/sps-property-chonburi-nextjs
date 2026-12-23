@@ -48,7 +48,7 @@ const SORT_OPTIONS: Option[] = [
   { value: 'price-high', label: 'ราคาสูงไปต่ำ' },
 ];
 
-const selectClass = 'min-h-12 w-full cursor-pointer rounded border border-hairline bg-white px-3 text-[15px] text-ink focus:border-blue-900 focus:outline-none';
+const selectClass = 'select-chevron [--chevron:16px] min-h-12 w-full cursor-pointer appearance-none rounded-full border border-hairline bg-white px-5 text-[15px] text-ink focus:border-blue-900 focus:outline-none';
 
 /** ตัดค่าที่ไม่มีผลต่อรายการ เพื่อเทียบว่าผลจากเซิร์ฟเวอร์ยังตรงกับ URL ตอนนี้ */
 function resultKey(query: string) {
@@ -81,7 +81,7 @@ function CardsPlaceholder({ className }: { className: string }) {
     <div className={className} aria-hidden="true">
       {Array.from({ length: 8 }, (_, index) => (
         <div key={index}>
-          <div className="aspect-[4/3] animate-pulse rounded bg-mist" />
+          <div className="aspect-[4/3] animate-pulse rounded-[20px] bg-mist" />
           <div className="mt-4 h-5 w-1/2 animate-pulse rounded bg-mist" />
           <div className="mt-2 h-4 w-3/4 animate-pulse rounded bg-mist" />
         </div>
@@ -207,12 +207,12 @@ export default function PropertiesClient({ initialItems, initialTotal, initialQu
 
   return (
     <div className="bg-white text-ink">
-      <div className="mx-auto max-w-[1240px] px-5 pb-5 pt-8 sm:px-8 sm:pt-12">
-        <h1 className="m-0 text-[clamp(26px,3.4vw,42px)] font-medium leading-[1.3] tracking-[-0.015em]"><ThaiText>{heading}</ThaiText></h1>
+      <div className="mx-auto max-w-[1360px] px-5 pb-5 pt-8 sm:px-8 sm:pt-12">
+        <h1 className="m-0 text-[clamp(26px,3.4vw,42px)] font-semibold leading-[1.3] tracking-[-0.015em]"><ThaiText>{heading}</ThaiText></h1>
       </div>
 
       <div className="sticky top-[60px] z-30 border-b border-hairline bg-white">
-        <div className="mx-auto flex max-w-[1240px] gap-3 px-5 py-3 sm:px-8">
+        <div className="mx-auto flex max-w-[1360px] gap-3 px-5 py-3 sm:px-8">
           <div className="relative min-w-0 flex-1">
             <label htmlFor="properties-search" className="sr-only">ค้นหาทำเล โครงการ หรือรหัสทรัพย์</label>
             <Search className="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-slate-ink" aria-hidden="true" />
@@ -223,7 +223,7 @@ export default function PropertiesClient({ initialItems, initialTotal, initialQu
               value={searchText}
               onChange={(event) => setSearchText(event.target.value)}
               placeholder="ทำเล โครงการ หรือรหัสทรัพย์"
-              className="min-h-12 w-full rounded border border-hairline bg-mist pl-11 pr-11 text-base text-ink placeholder:text-slate-ink focus:border-blue-900 focus:bg-white focus:outline-none [&::-webkit-search-cancel-button]:appearance-none"
+              className="min-h-12 w-full rounded-full border border-hairline bg-mist pl-12 pr-11 text-base text-ink placeholder:text-slate-ink focus:border-blue-900 focus:bg-white focus:outline-none [&::-webkit-search-cancel-button]:appearance-none"
             />
             {searchText && (
               <button type="button" onClick={() => { setSearchText(''); setParams({ q: '' }); }} aria-label="ล้างคำค้นหา" className="absolute right-0.5 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded text-slate-ink hover:text-ink">
@@ -234,7 +234,7 @@ export default function PropertiesClient({ initialItems, initialTotal, initialQu
           <div className="hidden flex-[2.2] grid-cols-4 gap-3 lg:grid">
             {QUICK_FIELDS.map((field) => <FilterSelect key={field.key} field={field} filters={filters} onChange={changeFilter} />)}
           </div>
-          <button type="button" onClick={() => filterDialogRef.current?.showModal()} className="inline-flex min-h-12 shrink-0 items-center gap-2 rounded border border-hairline px-4 text-[15px] font-medium text-ink hover:border-blue-900">
+          <button type="button" onClick={() => filterDialogRef.current?.showModal()} className="inline-flex min-h-12 shrink-0 items-center gap-2 rounded-full border border-hairline px-5 text-[15px] font-medium text-ink hover:border-blue-900">
             <SlidersHorizontal className="h-[18px] w-[18px]" aria-hidden="true" />
             ตัวกรอง
             {activeFields.length > 0 && <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-blue-900 px-1.5 text-[13px] text-white tabular-nums">{activeFields.length}</span>}
@@ -242,13 +242,13 @@ export default function PropertiesClient({ initialItems, initialTotal, initialQu
         </div>
       </div>
 
-      <div ref={resultsRef} tabIndex={-1} className="mx-auto max-w-[1240px] scroll-mt-[136px] px-5 pb-16 pt-6 outline-none sm:px-8 sm:pb-20">
+      <div ref={resultsRef} tabIndex={-1} className="mx-auto max-w-[1360px] scroll-mt-[136px] px-5 pb-16 pt-6 outline-none sm:px-8 sm:pb-20">
         <div className="mb-6 flex items-center justify-between gap-4">
           <p className="m-0 text-[15px] text-slate-ink tabular-nums" role="status">{resultLabel}</p>
           <div className="flex items-center gap-2">
             <label className="block">
               <span className="sr-only">จัดเรียง</span>
-              <select value={filters.sort} onChange={(event) => setParams({ sort: event.target.value === 'latest' ? '' : event.target.value })} className="min-h-11 cursor-pointer rounded border border-transparent bg-transparent px-2 text-[15px] font-medium text-ink hover:border-hairline">
+              <select value={filters.sort} onChange={(event) => setParams({ sort: event.target.value === 'latest' ? '' : event.target.value })} className="select-chevron [--chevron:12px] min-h-11 cursor-pointer appearance-none rounded-full border border-transparent bg-transparent pl-3 text-[15px] font-medium text-ink hover:border-hairline">
                 {SORT_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
               </select>
             </label>
@@ -256,7 +256,7 @@ export default function PropertiesClient({ initialItems, initialTotal, initialQu
               type="button"
               aria-pressed={showMap}
               onClick={() => setParams({ view: showMap ? '' : 'map', page: filters.page > 1 ? String(filters.page) : '' })}
-              className="inline-flex min-h-11 items-center gap-2 rounded border border-hairline px-3.5 text-[15px] font-medium text-ink hover:border-blue-900"
+              className="inline-flex min-h-11 items-center gap-2 rounded-full border border-hairline px-5 text-[15px] font-medium text-ink hover:border-blue-900"
             >
               {showMap ? <List className="h-[18px] w-[18px]" aria-hidden="true" /> : <MapIcon className="h-[18px] w-[18px]" aria-hidden="true" />}
               {showMap ? 'รายการ' : 'แผนที่'}
@@ -292,16 +292,16 @@ export default function PropertiesClient({ initialItems, initialTotal, initialQu
                 ))}
               </div>
             ) : (
-              <div className="rounded bg-mist px-6 py-14 text-center">
+              <div className="rounded-[28px] bg-mist px-6 py-14 text-center">
                 <h2 className="m-0 text-xl font-medium">ยังไม่มีทรัพย์ที่ตรงทุกเงื่อนไข</h2>
                 <p className="mt-2 text-slate-ink">ลองเอาตัวกรองออกบางข้อ หรือค้นด้วยชื่ออำเภอ</p>
-                <button type="button" onClick={clearAll} className="mt-6 inline-flex min-h-12 items-center rounded bg-blue-900 px-6 font-semibold text-white hover:bg-ink">ดูทรัพย์ทั้งหมด</button>
+                <button type="button" onClick={clearAll} className="mt-6 inline-flex min-h-12 items-center rounded-full bg-blue-900 px-7 font-semibold text-white hover:bg-ink">ดูทรัพย์ทั้งหมด</button>
               </div>
             )}
             <Pagination page={filters.page} totalPages={totalPages} hrefFor={hrefForPage} onNavigate={goToPage} />
           </div>
           {showMap && (
-            <div className="h-[calc(100dvh-240px)] min-h-[420px] overflow-hidden rounded border border-hairline lg:sticky lg:top-[150px]">
+            <div className="h-[calc(100dvh-240px)] min-h-[420px] overflow-hidden rounded-[24px] border border-hairline lg:sticky lg:top-[150px]">
               <PropertiesMap properties={matched ?? []} />
             </div>
           )}
@@ -312,7 +312,7 @@ export default function PropertiesClient({ initialItems, initialTotal, initialQu
         ref={filterDialogRef}
         aria-labelledby="filter-title"
         onClick={(event) => { if (event.target === event.currentTarget) event.currentTarget.close(); }}
-        className="filter-sheet w-full max-w-none rounded-t-2xl bg-white p-0 text-ink sm:max-w-[560px] sm:rounded-lg"
+        className="filter-sheet w-full max-w-none rounded-t-[28px] bg-white p-0 text-ink sm:max-w-[560px] sm:rounded-[28px]"
       >
         <div className="flex max-h-[88dvh] flex-col">
           <div className="flex items-center justify-between border-b border-hairline py-2 pl-5 pr-2">
@@ -326,7 +326,7 @@ export default function PropertiesClient({ initialItems, initialTotal, initialQu
           </div>
           <div className="flex gap-3 border-t border-hairline p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
             <button type="button" onClick={clearAll} className="min-h-12 px-3 font-medium text-blue-900 underline underline-offset-4">ล้างทั้งหมด</button>
-            <button type="button" onClick={() => filterDialogRef.current?.close()} className="min-h-12 flex-1 rounded bg-blue-900 px-6 font-semibold text-white hover:bg-ink">
+            <button type="button" onClick={() => filterDialogRef.current?.close()} className="min-h-12 flex-1 rounded-full bg-blue-900 px-6 font-semibold text-white hover:bg-ink">
               {total === null ? 'ดูผลการค้นหา' : `ดู ${resultLabel}`}
             </button>
           </div>

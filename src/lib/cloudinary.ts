@@ -8,6 +8,8 @@
 interface CloudinaryParsedPath {
   transform: string;
   publicId: string;
+  /** ส่วนที่ตัดขอบเบลอไว้แล้ว ต้องทำก่อนย่อรูป */
+  crop: string;
 }
 
 interface CloudinaryOptions {
@@ -81,11 +83,12 @@ function parseCloudinaryPath(fullUrl: string): CloudinaryParsedPath | null {
     if (!match) return null;
     const afterUpload = match[1];
     const parts = afterUpload.split('/');
+    const crop = parts[0].startsWith('c_crop,') ? `${parts.shift()}/` : '';
     if (parts.length >= 2) {
       const publicId = parts.slice(1).join('/');
-      return { transform: parts[0], publicId };
+      return { transform: parts[0], publicId, crop };
     }
-    return { transform: '', publicId: afterUpload };
+    return { transform: '', publicId: parts.join('/'), crop };
   } catch {
     return null;
   }
@@ -113,9 +116,16 @@ export function getCloudinaryImageUrl(url: string, options: CloudinaryOptions = 
   transforms.push(`f_${format}`);
 
   const transformStr = transforms.join(',');
-  const newPath = transformStr ? `${transformStr}/${parsed.publicId}` : `${parsed.transform}/${parsed.publicId}`;
+  const newPath = parsed.crop + (transformStr ? `${transformStr}/${parsed.publicId}` : `${parsed.transform}/${parsed.publicId}`);
 
   return `${CDN_BASE}/${newPath}`;
+}
+
+/** เก็บเฉพาะส่วนกลางของรูป (w, h เป็นสัดส่วน 0–1) ใช้ตัดแถบเบลอที่เติมรอบรูป */
+export function cropCloudinaryUrl(url: string, w: number, h: number): string {
+  if (!isCloudinaryUrl(url) || (w >= 1 && h >= 1)) return url;
+  const share = (value: number) => (value >= 1 ? '1.0' : String(value));
+  return url.replace('/image/upload/', `/image/upload/c_crop,g_center,w_${share(w)},h_${share(h)}/`);
 }
 
 /**
@@ -153,7 +163,7 @@ export function getOptimizedImageUrl(url: string, options: CloudinaryOptions = {
  * URL รูป thumbnail สำหรับ card/list — WebP, ขนาดพอดีช่อง 4:3
  */
 export function getCloudinaryThumbUrl(url: string): string {
-  return getOptimizedImageUrl(url, { width: 400, height: 300, crop: 'fill' });
+  return getOptimizedImageUrl(url, { width: 560, height: 420, crop: 'fill' });
 }
 
 /**
@@ -161,6 +171,11 @@ export function getCloudinaryThumbUrl(url: string): string {
  */
 export function getCloudinaryMediumUrl(url: string): string {
   return getOptimizedImageUrl(url, { width: 800, height: 450, crop: 'fill' });
+}
+
+/** รูปของช่องใหญ่หน้าแรก เกือบจัตุรัส */
+export function getCloudinaryFeatureUrl(url: string): string {
+  return getOptimizedImageUrl(url, { width: 1100, height: 900, crop: 'fill' });
 }
 
 /**

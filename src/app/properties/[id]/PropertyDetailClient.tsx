@@ -30,9 +30,9 @@ const NeighborhoodData = dynamic(() => import('@/components/NeighborhoodData'), 
 });
 
 const H2 = 'm-0 text-xl font-medium text-ink';
-const PRIMARY = 'inline-flex min-h-[52px] items-center justify-center gap-2 rounded bg-blue-900 px-5 font-semibold text-white no-underline hover:bg-ink';
-const SECONDARY = 'inline-flex min-h-[52px] items-center justify-center gap-2 rounded border border-blue-900 px-5 font-semibold text-blue-900 no-underline hover:bg-mist';
-const QUIET = 'inline-flex min-h-11 items-center gap-2 rounded px-2 text-[15px] font-medium text-ink hover:bg-mist';
+const PRIMARY = 'inline-flex min-h-[52px] items-center justify-center gap-2 rounded-full bg-blue-900 px-6 font-semibold text-white no-underline hover:bg-ink';
+const SECONDARY = 'inline-flex min-h-[52px] items-center justify-center gap-2 rounded-full border border-blue-900 px-6 font-semibold text-blue-900 no-underline hover:bg-mist';
+const QUIET = 'inline-flex min-h-11 items-center gap-2 rounded-full px-3 text-[15px] font-medium text-ink hover:bg-mist';
 
 interface PropertyDetail extends Property {
   displayId?: string;
@@ -42,7 +42,7 @@ interface PropertyDetail extends Property {
   nearbyPlaces?: unknown[];
 }
 
-export default function PropertyDetailClient({ property }: { property: PropertyDetail }) {
+export default function PropertyDetailClient({ property, photos }: { property: PropertyDetail; photos: string[] }) {
   const [locationIndex, setLocationIndex] = useState(0);
   const [favorited, setFavorited] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -106,7 +106,7 @@ export default function PropertyDetailClient({ property }: { property: PropertyD
   const title = property.title || typeLabel;
   const code = property.displayId || property.propertyId;
 
-  const images = [...new Set([property.coverImageUrl, ...(property.images || [])])].filter((image): image is string => Boolean(image) && isValidImageUrl(image as string));
+  const images = photos.filter((image) => isValidImageUrl(image));
   const areaSqWa = Number(property.area) > 0 ? Math.round(Number(property.area) / 4) : null;
 
   // Map: พิกัดจริง → ลิงก์ที่บันทึกไว้ → แผนที่ระดับพื้นที่
@@ -145,12 +145,12 @@ export default function PropertyDetailClient({ property }: { property: PropertyD
       <div className="grid gap-x-12 gap-y-8 pb-14 lg:grid-cols-[minmax(0,1fr)_380px] lg:pb-20">
         <div className="min-w-0">
           <div className="-mx-5 sm:mx-0">
-            <PropertyGallery images={images.length > 0 ? images : [FALLBACK_IMAGE]} alt={`${typeLabel} ${place}`.trim()} />
+            <PropertyGallery propertyId={property.id} images={images.length > 0 ? images : [FALLBACK_IMAGE]} alt={`${typeLabel} ${place}`.trim()} />
           </div>
 
-          <h1 className="m-0 mt-6 text-[clamp(23px,3vw,34px)] font-medium leading-[1.35] tracking-[-0.01em] text-pretty text-ink sm:mt-8"><ThaiText>{title}</ThaiText></h1>
+          <h1 className="m-0 mt-6 text-[clamp(24px,3.2vw,42px)] font-semibold leading-[1.35] tracking-[-0.01em] text-pretty text-ink sm:mt-8"><ThaiText>{title}</ThaiText></h1>
           <p className="m-0 mt-2 flex items-start gap-1.5 text-slate-ink"><MapPin className="mt-1 h-4 w-4 shrink-0" aria-hidden="true" />{place}</p>
-          <p className="m-0 mt-4 text-[clamp(26px,3vw,34px)] font-semibold leading-tight text-ink tabular-nums">
+          <p className="m-0 mt-4 text-[clamp(28px,3.2vw,42px)] font-semibold leading-tight text-ink tabular-nums">
             {formatPrice(property.price, isRental && !isInstallment)}
             {hasMaskedPriceRange(property.price, property.priceMax) && ` – ${formatPrice(property.priceMax, isRental && !isInstallment)}`}
           </p>
@@ -169,7 +169,7 @@ export default function PropertyDetailClient({ property }: { property: PropertyD
             </dl>
           )}
 
-          <div className="-ml-2 mt-3 flex flex-wrap items-center gap-x-2">
+          <div className="-ml-3 mt-3 flex flex-wrap items-center gap-x-2">
             <button type="button" aria-pressed={favorited} onClick={(event) => { const next = toggleFavorite(property.id); setFavorited(next); popIcon(event.currentTarget); if (next) track('add_to_wishlist', { item_id: property.id }); }} className={QUIET}>
               <Heart className={`h-[18px] w-[18px] ${favorited ? 'fill-red-600 text-red-600' : ''}`} aria-hidden="true" />{favorited ? 'บันทึกแล้ว' : 'บันทึก'}
             </button>
@@ -214,7 +214,7 @@ export default function PropertyDetailClient({ property }: { property: PropertyD
             )}
             {mapEmbed.url ? (
               <>
-                <div className="mt-3 aspect-[4/3] overflow-hidden rounded bg-mist sm:aspect-video">
+                <div className="mt-3 aspect-[4/3] overflow-hidden rounded-[24px] bg-mist sm:aspect-video">
                   <iframe title="แผนที่ตำแหน่งที่ตั้งของทรัพย์" src={mapEmbed.url} className="h-full w-full border-0" allowFullScreen loading="lazy" referrerPolicy="no-referrer-when-downgrade" />
                 </div>
                 {mapEmbed.mode === 'area' && <p className="m-0 mt-2 text-sm text-slate-ink">ตำแหน่งโดยประมาณ{mapEmbed.areaQuery ? ` (${mapEmbed.areaQuery})` : ''}</p>}
@@ -242,7 +242,7 @@ export default function PropertyDetailClient({ property }: { property: PropertyD
               </a>
               {CONTACT.phone && <a href={`tel:${CONTACT.phone.replace(/[^+\d]/g, '')}`} className={SECONDARY}><Phone className="h-5 w-5" aria-hidden="true" />{CONTACT.phone}</a>}
             </div>
-            <div className="rounded border border-hairline p-5 sm:p-6">{leadForm()}</div>
+            <div className="rounded-[24px] bg-mist p-5 sm:p-7">{leadForm()}</div>
             {agent.name && (
               <p className="m-0 text-[15px] text-slate-ink">ผู้ประกาศ <span className="font-medium text-ink">{agent.name}</span>{agent.phone && ` ${agent.phone}`}</p>
             )}

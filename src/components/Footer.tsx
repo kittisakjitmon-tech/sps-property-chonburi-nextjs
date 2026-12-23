@@ -13,8 +13,8 @@ const LINK = 'inline-flex min-h-9 items-center text-[15px] text-[#C8D3EA] no-und
 
 export default function Footer() {
   return (
-    <footer className="bg-ink text-white">
-      <div className="mx-auto max-w-[1240px] px-5 pb-10 pt-12 sm:px-8 sm:pt-16">
+    <footer className="mx-3 mb-3 rounded-[36px] bg-ink text-white sm:mx-5 sm:mb-5">
+      <div className="mx-auto max-w-[1360px] px-5 pb-10 pt-12 sm:px-8 sm:pt-16">
         <div className="grid gap-x-8 gap-y-10 sm:grid-cols-3 lg:grid-cols-[1.5fr_1fr_1fr_1fr]">
           <div className="sm:col-span-3 lg:col-span-1">
             <div className="flex items-center gap-3">

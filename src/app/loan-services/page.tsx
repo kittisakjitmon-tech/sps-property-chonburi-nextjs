@@ -1,5 +1,6 @@
 'use client';
 
+import PageHero from '@/components/PageHero';
 import { useState } from 'react';
 import { Calculator, Check, MessageCircle } from 'lucide-react';
 import { createLoanRequest } from '@/lib/firestore';
@@ -80,56 +81,37 @@ export default function LoanServicesPage() {
 
   return (
     <div className="min-h-screen bg-white">
-      {/* Hero Section */}
-      <section className="bg-gradient-to-br from-blue-900 via-blue-800 to-blue-700 text-white">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
-          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold leading-tight mb-6">
-            รวมภาระหนี้หลายก้อน<br />
-            ให้เป็นแผนเดียว<br />
-            ที่คุณเห็นตัวเลขชัดเจน
-          </h1>
-          <p className="text-lg sm:text-xl text-blue-100 mb-8 max-w-2xl">
-            เปรียบเทียบดอกเบี้ย ค่างวด และระยะเวลาผ่อนเบื้องต้น ก่อนขอคำแนะนำตามสถานการณ์ของคุณ
-          </p>
-          
-          {/* Checklist */}
-          <div className="flex flex-wrap gap-4 sm:gap-6">
-            {checklists.map((item, idx) => (
-              <div key={idx} className="flex items-center gap-2">
-                <div className="w-6 h-6 rounded-full bg-green-500 flex items-center justify-center shrink-0">
-                  <Check className="w-4 h-4 text-white" />
-                </div>
-                <span className="text-sm sm:text-base text-white">{item}</span>
-              </div>
-            ))}
-          </div>
-
-          {/* CTA Button */}
-          <button 
-            onClick={() => document.getElementById('calculator')?.scrollIntoView({ behavior: 'smooth' })}
-            className="mt-10 inline-flex items-center gap-2 px-8 py-4 bg-yellow-500 hover:bg-yellow-400 text-blue-900 font-bold rounded-xl shadow-sm transition-colors"
-          >
-            <Calculator className="w-5 h-5" />
-            ประเมินวงเงิน & ทักแชทปรึกษาฟรี
-          </button>
-        </div>
-      </section>
+      <PageHero
+        title="รวมภาระหนี้หลายก้อน|ให้เป็นแผนเดียว ที่คุณเห็นตัวเลขชัดเจน"
+        text="เปรียบเทียบดอกเบี้ย ค่างวด และระยะเวลาผ่อนเบื้องต้น ก่อนขอคำแนะนำตามสถานการณ์ของคุณ"
+        photo="/home/banner-debt.webp"
+      >
+        <ul className="m-0 mt-6 grid list-none gap-x-8 gap-y-2.5 p-0 text-[15px] sm:w-fit sm:grid-cols-2 sm:text-base">
+          {checklists.map((item) => (
+            <li key={item} className="flex items-start gap-2.5"><Check className="mt-0.5 h-5 w-5 shrink-0 text-lamp" aria-hidden="true" />{item}</li>
+          ))}
+        </ul>
+        <button
+          type="button"
+          onClick={() => document.getElementById('calculator')?.scrollIntoView({ behavior: 'smooth' })}
+          className="mt-8 inline-flex min-h-14 items-center gap-2 rounded-full bg-white px-8 text-[17px] font-semibold text-ink hover:bg-lamp"
+        >
+          <Calculator className="h-5 w-5" aria-hidden="true" />
+          ประเมินวงเงิน & ทักแชทปรึกษาฟรี
+        </button>
+      </PageHero>
 
       {/* Calculator Section */}
       <section id="calculator" className="py-16 bg-white">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-10">
-            <div className="inline-flex items-center gap-2 text-blue-900 mb-2">
-              <Calculator className="w-6 h-6" />
-              <span className="text-sm font-semibold uppercase tracking-wider">Tools</span>
-            </div>
-            <h2 className="text-2xl sm:text-3xl font-bold text-blue-900">
+            <h2 className="text-2xl sm:text-3xl font-semibold text-ink">
               คำนวณเห็นภาพ: รวมหนี้แล้วเหลือเท่าไหร่?
             </h2>
           </div>
 
           <div className="grid md:grid-cols-2 gap-6 mb-6">
-            <div className="bg-slate-50 border border-slate-200 rounded-2xl p-6">
+            <div className="bg-mist rounded-[24px] p-6 sm:p-8">
               <h3 className="font-bold text-slate-700 mb-4">ภาระหนี้ปัจจุบัน</h3>
               <div className="space-y-4">
                 <div>
@@ -160,20 +142,20 @@ export default function LoanServicesPage() {
                   />
                 </div>
                 <div className="pt-4 border-t border-slate-200">
-                  <p className="text-sm text-slate-500 mb-1">ดอกเบี้ยต่อเดือนโดยประมาณ</p>
+                  <p className="text-sm text-slate-ink mb-1">ดอกเบี้ยต่อเดือนโดยประมาณ</p>
                   <p className="text-2xl font-bold text-red-600">
                     {currentMonthlyInterest.toLocaleString('th-TH', { maximumFractionDigits: 0 })} บาท
                   </p>
-                  <p className="mt-1 text-xs text-slate-500">คำนวณจากยอดหนี้คงที่ ไม่ใช่ค่างวดปัจจุบัน</p>
+                  <p className="mt-1 text-xs text-slate-ink">คำนวณจากยอดหนี้คงที่ ไม่ใช่ค่างวดปัจจุบัน</p>
                 </div>
               </div>
             </div>
 
-            <div className="bg-green-50 border border-green-200 rounded-2xl p-6">
-              <h3 className="font-bold text-green-800 mb-4">แผนสินเชื่อใหม่</h3>
+            <div className="rounded-[24px] border border-blue-900/25 bg-white p-6 sm:p-8">
+              <h3 className="font-bold text-ink mb-4">แผนสินเชื่อใหม่</h3>
               <div className="space-y-4">
                 <div>
-                  <label htmlFor="home-loan-rate" className="block text-sm font-medium text-green-800 mb-2">อัตราดอกเบี้ยใหม่ (% ต่อปี)</label>
+                  <label htmlFor="home-loan-rate" className="block text-sm font-medium text-ink mb-2">อัตราดอกเบี้ยใหม่ (% ต่อปี)</label>
                   <input
                     id="home-loan-rate"
                     type="number"
@@ -183,23 +165,23 @@ export default function LoanServicesPage() {
                     value={homeLoanRate}
                     onChange={(e) => { setHomeLoanRate(e.target.value); setShowResult(false); }}
                     placeholder="6.5"
-                    className="w-full px-4 py-3 rounded-xl border border-green-300 text-lg focus:outline-none focus:ring-2 focus:ring-green-900/20 focus:border-green-900 bg-white"
+                    className="w-full px-4 py-3 rounded-xl border border-slate-300 text-lg focus:outline-none focus:ring-2 focus:ring-blue-900/20 focus:border-blue-900 bg-white"
                   />
                 </div>
                 <div>
-                  <label htmlFor="loan-term" className="block text-sm font-medium text-green-800 mb-2">ระยะเวลาผ่อน</label>
+                  <label htmlFor="loan-term" className="block text-sm font-medium text-ink mb-2">ระยะเวลาผ่อน</label>
                   <select
                     id="loan-term"
                     value={loanTermYears}
                     onChange={(e) => { setLoanTermYears(e.target.value); setShowResult(false); }}
-                    className="w-full px-4 py-3 rounded-xl border border-green-300 text-lg focus:outline-none focus:ring-2 focus:ring-green-900/20 focus:border-green-900 bg-white"
+                    className="w-full px-4 py-3 rounded-xl border border-slate-300 text-lg focus:outline-none focus:ring-2 focus:ring-blue-900/20 focus:border-blue-900 bg-white"
                   >
                     {[5, 10, 15, 20, 25, 30].map((year) => <option key={year} value={year}>{year} ปี</option>)}
                   </select>
                 </div>
-                <div className="pt-4 border-t border-green-200">
-                  <p className="text-sm text-green-600 mb-1">ค่างวดต่อเดือน (เงินต้นและดอกเบี้ย)</p>
-                  <p className="text-2xl font-bold text-green-700">
+                <div className="pt-4 border-t border-hairline">
+                  <p className="text-sm text-slate-ink mb-1">ค่างวดต่อเดือน (เงินต้นและดอกเบี้ย)</p>
+                  <p className="text-2xl font-bold text-blue-900">
                     {newMonthlyPayment.toLocaleString('th-TH', { maximumFractionDigits: 0 })} บาท
                   </p>
                 </div>
@@ -212,38 +194,38 @@ export default function LoanServicesPage() {
               type="button"
               onClick={handleCalculate}
               disabled={!totalDebt || debtAmount <= 0}
-              className="px-10 py-4 bg-blue-900 hover:bg-blue-800 disabled:bg-slate-300 disabled:cursor-not-allowed text-white font-bold rounded-xl transition-colors text-lg"
+              className="px-10 py-4 bg-blue-900 hover:bg-blue-800 disabled:bg-slate-300 disabled:cursor-not-allowed text-white font-semibold rounded-full transition-colors text-lg"
             >
               ดูผลประเมิน
             </button>
           </div>
 
           {showResult && debtAmount > 0 && (
-            <div className="bg-teal-700 text-white rounded-2xl p-6 sm:p-8" aria-live="polite">
+            <div className="bg-ink text-white rounded-[28px] p-6 sm:p-8" aria-live="polite">
               <div className="text-center">
-                <p className="text-teal-200 mb-2">
+                <p className="text-white/75 mb-2">
                   {monthlyInterestDifference >= 0 ? 'ดอกเบี้ยเดือนแรกลดลงโดยประมาณ' : 'ดอกเบี้ยเดือนแรกเพิ่มขึ้นโดยประมาณ'}
                 </p>
                 <p className="text-4xl sm:text-5xl font-bold mb-2">
                   {Math.abs(monthlyInterestDifference).toLocaleString('th-TH', { maximumFractionDigits: 0 })} บาท
                 </p>
-                <p className="text-teal-200 text-sm">เฉพาะส่วนดอกเบี้ย ไม่ใช่ส่วนต่างของค่างวดที่ต้องจ่าย</p>
+                <p className="text-white/75 text-sm">เฉพาะส่วนดอกเบี้ย ไม่ใช่ส่วนต่างของค่างวดที่ต้องจ่าย</p>
               </div>
               <dl className="grid sm:grid-cols-3 gap-3 mt-6 text-center">
                 <div className="rounded-xl bg-white/10 p-4">
-                  <dt className="text-xs text-teal-200">ค่างวดใหม่ต่อเดือน</dt>
+                  <dt className="text-xs text-white/75">ค่างวดใหม่ต่อเดือน</dt>
                   <dd className="mt-1 text-xl font-bold">{newMonthlyPayment.toLocaleString('th-TH', { maximumFractionDigits: 0 })} บาท</dd>
                 </div>
                 <div className="rounded-xl bg-white/10 p-4">
-                  <dt className="text-xs text-teal-200">ดอกเบี้ยรวมตลอดสัญญา</dt>
+                  <dt className="text-xs text-white/75">ดอกเบี้ยรวมตลอดสัญญา</dt>
                   <dd className="mt-1 text-xl font-bold">{totalInterest.toLocaleString('th-TH', { maximumFractionDigits: 0 })} บาท</dd>
                 </div>
                 <div className="rounded-xl bg-white/10 p-4">
-                  <dt className="text-xs text-teal-200">ยอดจ่ายรวมโดยประมาณ</dt>
+                  <dt className="text-xs text-white/75">ยอดจ่ายรวมโดยประมาณ</dt>
                   <dd className="mt-1 text-xl font-bold">{totalPayment.toLocaleString('th-TH', { maximumFractionDigits: 0 })} บาท</dd>
                 </div>
               </dl>
-              <p className="mt-5 text-xs leading-relaxed text-teal-100">
+              <p className="mt-5 text-xs leading-relaxed text-white/75">
                 ผลคำนวณใช้อัตราดอกเบี้ยคงที่และไม่รวมค่าธรรมเนียม ประกัน หรือเงื่อนไขผู้ให้สินเชื่อ ตัวเลขนี้เป็นการประเมินเบื้องต้น ไม่ใช่ข้อเสนอหรือผลอนุมัติสินเชื่อ
               </p>
             </div>
@@ -252,17 +234,13 @@ export default function LoanServicesPage() {
       </section>
 
       {/* Lead Form Section */}
-      <section className="py-16 bg-slate-100">
+      <section className="mx-3 rounded-[36px] bg-mist py-16 sm:mx-5">
         <div className="max-w-lg mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-8">
-            <div className="inline-flex items-center gap-2 text-blue-900 mb-2">
-              <MessageCircle className="w-6 h-6" />
-              <span className="text-sm font-semibold uppercase tracking-wider">Contact</span>
-            </div>
-            <h2 className="text-2xl sm:text-3xl font-bold text-blue-900 mb-2">
+            <h2 className="text-2xl sm:text-3xl font-semibold text-ink mb-2">
               เช็คโอกาสกู้ & รับคำปรึกษาส่วนตัว
             </h2>
-            <p className="text-slate-500 text-sm">
+            <p className="text-slate-ink text-sm">
               ข้อมูลของคุณจะถูกเก็บเป็นความลับ 100%
             </p>
           </div>
@@ -317,8 +295,9 @@ export default function LoanServicesPage() {
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">อาชีพ</label>
+                <label htmlFor="loan-occupation" className="block text-sm font-medium text-slate-700 mb-1">อาชีพ</label>
                 <select
+                  id="loan-occupation"
                   required
                   value={formData.occupation}
                   onChange={(e) => setFormData({ ...formData, occupation: e.target.value })}
@@ -357,8 +336,9 @@ export default function LoanServicesPage() {
                 </div>
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">ประวัติเครดิต</label>
+                <label htmlFor="loan-credit-history" className="block text-sm font-medium text-slate-700 mb-1">ประวัติเครดิต</label>
                 <select
+                  id="loan-credit-history"
                   required
                   value={formData.creditHistory}
                   onChange={(e) => setFormData({ ...formData, creditHistory: e.target.value })}
@@ -374,7 +354,7 @@ export default function LoanServicesPage() {
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="w-full py-4 bg-blue-900 hover:bg-blue-800 disabled:bg-blue-300 text-white font-bold rounded-xl transition-colors text-lg flex items-center justify-center gap-2"
+                className="w-full py-4 bg-blue-900 hover:bg-blue-800 disabled:bg-blue-300 text-white font-semibold rounded-full transition-colors text-lg flex items-center justify-center gap-2"
               >
                 {isSubmitting ? (
                   <>
@@ -391,17 +371,17 @@ export default function LoanServicesPage() {
       </section>
 
       {/* Footer CTA */}
-      <section className="py-12 bg-blue-900 text-white text-center">
+      <section className="mx-3 my-5 rounded-[36px] bg-blue-900 py-16 text-center text-white sm:mx-5">
         <div className="max-w-3xl mx-auto px-4">
-          <h3 className="text-2xl font-bold mb-4">พร้อมเริ่มต้นทางเศรษฐกิจที่ดีกว่าแล้วหรือยัง?</h3>
-          <p className="text-blue-200 mb-6">
+          <h2 className="m-0 mb-4 text-balance text-[clamp(26px,3.4vw,44px)] font-semibold leading-snug">พร้อมเริ่มต้นทางเศรษฐกิจที่ดีกว่าแล้วหรือยัง?</h2>
+          <p className="text-white/85 mb-8">
             ทักแชทมาคุยกับเราฟรี! ไม่มีค่าใช้จ่าย ไม่มีข้อผูกพัน
           </p>
           <a
             href={PRIMARY_CHAT_URL}
             target="_blank"
             rel="noopener noreferrer"
-            className={`inline-flex items-center gap-2 px-8 py-4 text-white font-bold rounded-xl transition-colors ${CONTACT.lineUrl ? 'bg-green-600 hover:bg-green-700' : 'bg-blue-600 hover:bg-blue-700'}`}
+            className={`inline-flex min-h-14 items-center gap-2 rounded-full px-8 font-semibold ${CONTACT.lineUrl ? 'bg-green-600 text-white hover:bg-green-700' : 'bg-white text-ink hover:bg-lamp'}`}
           >
             <MessageCircle className="w-5 h-5" />
             ทักแชท {PRIMARY_CHAT_LABEL} ตอนนี้

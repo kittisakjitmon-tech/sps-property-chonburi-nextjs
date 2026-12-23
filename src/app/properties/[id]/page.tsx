@@ -12,6 +12,7 @@ import { SITE_URL, absoluteUrl } from '@/lib/site';
 import { mainAreaOf } from '@/lib/areas';
 import { areaPath, getAreaCategory, relatedListings } from '@/lib/areaPages';
 import { getListingCards } from '@/lib/listingData';
+import { galleryPhotos } from '@/lib/listingPhotos';
 import Breadcrumbs from '@/components/Breadcrumbs';
 import JsonLd from '@/components/JsonLd';
 import RelatedProperties from '@/components/RelatedProperties';
@@ -94,7 +95,11 @@ export default async function PropertyDetailPage({ params }: PropertyDetailPageP
   const residenceType = typeLabel.includes('ที่ดิน') ? 'LandPlot' : typeLabel.includes('บ้าน') ? 'SingleFamilyResidence' : 'Residence';
   const residenceId = `${absoluteUrl(canonicalPath)}#residence`;
   const description = property.description?.replace(/\s+/g, ' ').trim() || `${isRental ? 'ให้เช่า' : 'ขาย'}${typeLabel} ${getLocationString(property.location)}`;
-  const images = [property.coverImageUrl, ...(property.images || [])].filter((image): image is string => Boolean(image));
+  const [propertyWithMap, cards, images] = await Promise.all([
+    withResolvedMapUrl(property),
+    getListingCards().catch(() => []),
+    galleryPhotos(property),
+  ]);
   const datePosted = toIsoDate(property.createdAt);
   const structuredData = {
     '@context': 'https://schema.org',
@@ -132,15 +137,11 @@ export default async function PropertyDetailPage({ params }: PropertyDetailPageP
   const area = mainAreaOf(property);
   const group = groupOfType(property.type || property.propertyType || '');
   const category = group && getAreaCategory(group.id);
-  const [propertyWithMap, cards] = await Promise.all([
-    withResolvedMapUrl(property),
-    getListingCards().catch(() => []),
-  ]);
 
   return (
     <div className="bg-white pb-20 text-ink md:pb-0">
       <JsonLd data={structuredData} />
-      <div className="mx-auto max-w-[1240px] px-5 pt-4 sm:px-8 sm:pt-6">
+      <div className="mx-auto max-w-[1360px] px-5 pt-4 sm:px-8 sm:pt-6">
         <div className="mb-4">
           <Breadcrumbs items={[
             { name: 'ทรัพย์ทั้งหมด', href: '/properties' },
@@ -149,7 +150,7 @@ export default async function PropertyDetailPage({ params }: PropertyDetailPageP
             { name: title, href: canonicalPath },
           ]} />
         </div>
-        <PropertyDetailClient property={propertyWithMap} />
+        <PropertyDetailClient property={propertyWithMap} photos={images} />
       </div>
       <RelatedProperties listings={relatedListings(cards, property.id)} />
     </div>

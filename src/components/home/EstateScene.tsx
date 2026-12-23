@@ -559,7 +559,7 @@ export default function EstateScene({ pins = [], onUnavailable }: { pins?: Estat
                 href={pin.href}
                 className="estate-pin pointer-events-auto absolute bottom-0 left-0 flex -translate-x-1/2 flex-col items-center text-white no-underline"
               >
-                <span className="estate-pin-tag flex flex-col whitespace-nowrap rounded-[3px] bg-ink px-3 py-1.5 shadow-[0_6px_18px_rgba(4,12,36,0.45)]">
+                <span className="estate-pin-tag flex flex-col whitespace-nowrap rounded-[12px] bg-ink px-3.5 py-2 shadow-[0_6px_18px_rgba(4,12,36,0.45)]">
                   <span className="text-[12px] leading-snug text-[#B9C7EA]">{pin.label}</span>
                   <span className="text-[15px] font-semibold leading-snug tabular-nums">{pin.price}</span>
                 </span>

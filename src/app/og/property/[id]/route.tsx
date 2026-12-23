@@ -4,7 +4,8 @@ import { extractIdFromSlug } from '@/lib/propertySlug';
 import { getPropertyLabel } from '@/constants/propertyTypes';
 import { formatMaskedPriceShort } from '@/lib/priceFormat';
 import { cloudinaryJpg } from '@/lib/cloudinaryJpg';
-import { loadOgFont, ogTextImage, type OgFont, type OgTextImage } from '@/lib/ogText';
+import { googleOgFont } from '@/lib/ogFont';
+import { ogTextImage, type OgTextImage } from '@/lib/ogText';
 
 /**
  * รูปการ์ดพรีวิว (og:image) ของทรัพย์ 1200×630 สำหรับ LINE / Facebook
@@ -22,23 +23,7 @@ const YELLOW = '#facc15';
 const MUTED = '#cbd5e1';
 const FONT_FAMILY = 'Noto Sans Thai';
 
-/** Google Fonts ส่งไฟล์ ttf เมื่อไม่ได้ขอด้วย User-Agent เบราว์เซอร์ — แคชไว้ในหน่วยความจำ */
-const fontCache = new Map<number, Promise<OgFont>>();
-
-function loadFont(weight: 400 | 700): Promise<OgFont> {
-  let font = fontCache.get(weight);
-  if (!font) {
-    font = (async () => {
-      const css = await (await fetch(`https://fonts.googleapis.com/css2?family=${FONT_FAMILY.replace(/ /g, '+')}:wght@${weight}`)).text();
-      const src = css.match(/src: url\((.+?)\) format\('(opentype|truetype)'\)/)?.[1];
-      if (!src) throw new Error('font url not found');
-      return loadOgFont(await (await fetch(src)).arrayBuffer());
-    })();
-    font.catch(() => fontCache.delete(weight));
-    fontCache.set(weight, font);
-  }
-  return font;
-}
+const loadFont = (weight: 400 | 700) => googleOgFont(FONT_FAMILY, weight);
 
 /**
  * รูปเป็น JPG (Satori ไม่รองรับ WebP)

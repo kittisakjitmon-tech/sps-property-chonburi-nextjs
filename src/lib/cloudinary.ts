@@ -16,7 +16,7 @@ interface CloudinaryOptions {
   width?: number;
   height?: number;
   crop?: 'fill' | 'fit' | 'limit' | 'scale' | 'thumb';
-  quality?: 'auto' | number;
+  quality?: 'auto' | 'auto:eco' | number;
   format?: 'auto' | 'webp' | 'avif';
 }
 
@@ -83,7 +83,8 @@ function parseCloudinaryPath(fullUrl: string): CloudinaryParsedPath | null {
     if (!match) return null;
     const afterUpload = match[1];
     const parts = afterUpload.split('/');
-    const crop = parts[0].startsWith('c_crop,') ? `${parts.shift()}/` : '';
+    let crop = '';
+    while (parts[0].startsWith('c_crop,')) crop += `${parts.shift()}/`;
     if (parts.length >= 2) {
       const publicId = parts.slice(1).join('/');
       return { transform: parts[0], publicId, crop };
@@ -128,6 +129,19 @@ export function cropCloudinaryUrl(url: string, w: number, h: number): string {
   return url.replace('/image/upload/', `/image/upload/c_crop,g_center,w_${share(w)},h_${share(h)}/`);
 }
 
+const POSTER_TOP = /c_crop,g_north,w_1\.0,h_[\d.]+\//;
+
+/** เก็บเฉพาะส่วนบนของใบปลิว ใช้กับการ์ดแนวนอน (ทำต่อจากการตัดขอบเบลอ) */
+export function cropPosterTop(url: string, share: number): string {
+  if (!isCloudinaryUrl(url)) return url;
+  return url.replace(/(\/image\/upload\/(?:c_crop,[^/]+\/)*)/, `$1c_crop,g_north,w_1.0,h_${share}/`);
+}
+
+export const isPosterTop = (url: string) => POSTER_TOP.test(url);
+
+/** ใบปลิวเต็มใบสำหรับช่องแนวตั้ง ไม่ใช้ส่วนที่ตัดไว้ให้การ์ดแนวนอน */
+export const wholePoster = (url: string) => url.replace(POSTER_TOP, '');
+
 /**
  * รูปที่เก็บใน Cloudinary จะได้ resize + WebP
  * รูปที่เก็บใน Firebase Storage จะใช้ URL เดิม
@@ -171,11 +185,6 @@ export function getCloudinaryThumbUrl(url: string): string {
  */
 export function getCloudinaryMediumUrl(url: string): string {
   return getOptimizedImageUrl(url, { width: 800, height: 450, crop: 'fill' });
-}
-
-/** รูปของช่องใหญ่หน้าแรก เกือบจัตุรัส */
-export function getCloudinaryFeatureUrl(url: string): string {
-  return getOptimizedImageUrl(url, { width: 1100, height: 900, crop: 'fill' });
 }
 
 /**

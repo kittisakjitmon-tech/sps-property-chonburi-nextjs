@@ -288,7 +288,7 @@ export default function PropertiesClient({ initialItems, initialTotal, initialQu
             {items === null ? (!loadError && <CardsPlaceholder className={gridClass} />) : items.length > 0 ? (
               <div className={gridClass}>
                 {items.map((property, index) => (
-                  <PropertyCard key={property.id} property={property} eager={index < 2} />
+                  <PropertyCard key={property.id} property={property} eager={index < 4} />
                 ))}
               </div>
             ) : (

@@ -5,9 +5,9 @@ import type { ComponentProps } from 'react';
 import OptimizedImage from '@/components/OptimizedImage';
 import { getOptimizedImageUrl, isCloudinaryUrl } from '@/lib/cloudinary';
 
-/** สองขนาดพอ: มือถือ 1000px จอใหญ่ 1600px (ยิ่งหลายขนาด Cloudinary ยิ่งคิดโควตาแปลงรูปเพิ่ม) */
+/** มือถือ 720 หรือ 1000px ตามความละเอียดจอ จอใหญ่ 1600px (ยิ่งหลายขนาด Cloudinary ยิ่งคิดโควตาแปลงรูปเพิ่ม) */
 function loader({ src, width }: ImageLoaderProps) {
-  const size = width <= 1080 ? 1000 : 1600;
+  const size = width <= 750 ? 720 : width <= 1080 ? 1000 : 1600;
   return getOptimizedImageUrl(src, { width: size, height: size, crop: 'limit' });
 }
 

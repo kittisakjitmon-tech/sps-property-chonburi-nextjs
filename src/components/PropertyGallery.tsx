@@ -2,10 +2,9 @@
 
 import { ViewTransition, useCallback, useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
-import OptimizedImage from '@/components/OptimizedImage';
+import CloudinaryImage from '@/components/CloudinaryImage';
 import PhotoImage from '@/components/PhotoImage';
 import { useDialog } from '@/hooks/useDialog';
-import { getCloudinaryThumbUrl } from '@/lib/cloudinary';
 
 const arrow = 'absolute top-1/2 z-10 h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full';
 
@@ -66,7 +65,7 @@ export default function PropertyGallery({ propertyId, images, alt }: { propertyI
               {i <= reached && (
                 <>
                   {/* พื้นหลังเบลอเติมช่องว่าง เมื่อรูปไม่ใช่แนวนอน (เช่น โปสเตอร์ A4) */}
-                  <OptimizedImage src={getCloudinaryThumbUrl(image) || image} alt="" aria-hidden fill sizes="64px" className="scale-110 object-cover opacity-50 blur-2xl" draggable={false} />
+                  <CloudinaryImage shape="blur" src={image} alt="" aria-hidden sizes="64px" className="scale-110 object-cover opacity-50 blur-2xl" draggable={false} />
                   <PhotoImage
                     src={image}
                     alt={i === 0 ? alt : `${alt} รูปที่ ${i + 1}`}
@@ -96,7 +95,7 @@ export default function PropertyGallery({ propertyId, images, alt }: { propertyI
         <div ref={thumbsRef} aria-label="เลือกรูป" className="relative mt-3 hidden gap-2 overflow-x-auto pb-1 sm:flex">
           {images.map((image, i) => (
             <button key={`${image}-${i}`} type="button" onClick={() => select(i)} aria-label={`รูปที่ ${i + 1}`} aria-pressed={i === index} className={`relative h-[66px] w-[92px] shrink-0 overflow-hidden rounded-[14px] border-[3px] ${i === index ? 'border-blue-900' : 'border-transparent opacity-75 hover:opacity-100'}`}>
-              <OptimizedImage src={getCloudinaryThumbUrl(image) || image} alt="" fill sizes="92px" className="object-cover" draggable={false} />
+              <CloudinaryImage shape="mini" src={image} alt="" sizes="92px" className="object-cover" draggable={false} />
             </button>
           ))}
         </div>

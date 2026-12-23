@@ -9,7 +9,7 @@ import { getListingCards } from "@/lib/listingData";
 import type { PropertyCardPayload } from "@/lib/propertyCardPayload";
 import { getAreaByName } from "@/lib/areas";
 import { areaListings, areaPath } from "@/lib/areaPages";
-import { getCloudinaryThumbUrl } from "@/lib/cloudinary";
+import { isPosterTop, wholePoster } from "@/lib/cloudinary";
 import { toFacets, type Facet } from "@/lib/listingFacets";
 import { AREA_LINKS } from "@/constants/navigation";
 import { getPropertyPath } from "@/lib/propertySlug";
@@ -26,6 +26,7 @@ import OptimizedImage from "@/components/OptimizedImage";
 import PropertyTabsSection from "@/components/PropertyTabsSection";
 import { PRIMARY_CHAT_LABEL, PRIMARY_CHAT_URL } from "@/constants/contact";
 import { SITE_DESCRIPTION } from "@/lib/site";
+import { shareImages } from "@/lib/shareImage";
 
 export const metadata: Metadata = {
   title: { absolute: "ขายบ้าน คอนโด ใกล้อมตะซิตี้ ชลบุรี | SPS Property Solution" },
@@ -36,10 +37,12 @@ export const metadata: Metadata = {
     description: SITE_DESCRIPTION,
     url: '/',
     type: 'website',
+    images: shareImages('home'),
   },
   twitter: {
     title: "SPS Property Solution | บ้าน คอนโด อมตะซิตี้ ชลบุรี",
     description: SITE_DESCRIPTION,
+    images: shareImages('home'),
   },
 };
 
@@ -51,7 +54,7 @@ const SERVICES = [
 
 const SHELL = "mx-auto max-w-[1360px] px-5 sm:px-8";
 const H2 = "m-0 text-[clamp(28px,3.4vw,46px)] font-semibold leading-[1.25] tracking-[-0.02em] text-ink";
-const TEXT_LINK = "inline-flex min-h-11 items-center rounded-full bg-mist px-5 text-[15px] font-medium text-ink no-underline hover:bg-ink hover:text-white";
+const TEXT_LINK = "inline-flex min-h-11 items-center rounded-full border border-edge bg-white px-5 text-[15px] font-medium text-ink no-underline hover:border-ink hover:bg-ink hover:text-white";
 
 /** ช่องของทำเลยอดฮิต: ใบแรกและใบสุดท้ายกว้างสองช่อง */
 const AREA_SPAN = ["lg:col-span-2", "", "", "", "", "lg:col-span-2"];
@@ -83,7 +86,8 @@ function budgetHomes(cards: PropertyCardPayload[]): BudgetHome[] {
       href: getPropertyPath(card),
       title: card.title ?? '',
       price: formatPriceShort(card.price, false, card.showPrice !== false),
-      photo: getCloudinaryThumbUrl(photo) || photo,
+      photo: wholePoster(photo),
+      poster: isPosterTop(photo),
       amount,
     }];
   });
@@ -163,7 +167,7 @@ async function HomeListings({ facets }: { facets: Promise<Facet[]> }) {
         <section id="latest" className={`${SHELL} py-16 sm:py-24`}>
           <SectionHeading title="บ้านล่าสุด" href="/properties" />
           <div className="grid gap-y-6 lg:grid-cols-2 lg:gap-x-6">
-            <div className="photo-open flex"><PropertyCard property={lead} featured /></div>
+            <div className="flex"><PropertyCard property={lead} featured /></div>
             <div className="scrollbar-hide -mx-5 flex snap-x snap-mandatory scroll-px-5 gap-4 overflow-x-auto px-5 sm:-mx-8 sm:scroll-px-8 sm:px-8 lg:mx-0 lg:grid lg:grid-cols-2 lg:gap-x-6 lg:gap-y-8 lg:overflow-visible lg:px-0">
               {latest.map((property) => (
                 <div key={property.id} className="flex w-[72vw] max-w-[320px] shrink-0 snap-start lg:w-auto lg:max-w-none">

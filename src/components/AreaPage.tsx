@@ -114,7 +114,7 @@ export default async function AreaPage({ area, category }: { area: Area; categor
         <h2 id="area-listings" className="sr-only">รายการทรัพย์</h2>
         {shown.length > 0 && (
           <div className="grid grid-cols-2 gap-x-4 gap-y-9 sm:gap-x-5 md:grid-cols-3 lg:grid-cols-4 lg:gap-x-7">
-            {shown.map((property, index) => <PropertyCard key={property.id} property={property} eager={index < 2} />)}
+            {shown.map((property, index) => <PropertyCard key={property.id} property={property} eager={index < 4} />)}
           </div>
         )}
         <div className="mt-10 flex flex-wrap items-center gap-3">

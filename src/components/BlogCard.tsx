@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import OptimizedImage from '@/components/OptimizedImage';
+import CloudinaryImage from '@/components/CloudinaryImage';
 import { getBlogPath } from '@/lib/blogSlug';
 import { thaiDate, type BlogCardData } from '@/lib/blogData';
 
@@ -13,11 +13,11 @@ export default function BlogCard({ blog, eager = false, excerpt = false, heading
     <article className="group relative flex flex-col">
       <div className="relative aspect-[3/2] overflow-hidden rounded-[20px] bg-mist">
         {blog.image && (
-          <OptimizedImage
+          <CloudinaryImage
+            shape="article"
             src={blog.image}
             alt=""
-            fill
-            {...(eager ? { loading: 'eager' as const, fetchPriority: 'high' as const } : {})}
+            eager={eager}
             sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 390px"
             className="tile-zoom object-cover"
           />

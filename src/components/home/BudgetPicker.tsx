@@ -2,10 +2,10 @@
 
 import { use, useMemo, useState } from 'react';
 import Link from 'next/link';
-import OptimizedImage from '@/components/OptimizedImage';
+import CloudinaryImage from '@/components/CloudinaryImage';
 import { countFacets, type Facet } from '@/lib/listingFacets';
 
-export type BudgetHome = { href: string; title: string; price: string; photo: string; amount: number };
+export type BudgetHome = { href: string; title: string; price: string; photo: string; poster: boolean; amount: number };
 
 const YEARS = 30;
 const RATE = 3.5;
@@ -68,7 +68,7 @@ export default function BudgetPicker({ facets: facetsPromise, homes }: { facets:
         <div className="budget-stack" aria-live="off">
           {samples.map((home) => (
             <Link key={home.href} href={home.href} className="budget-home group">
-              <OptimizedImage src={home.photo} alt={home.title} fill sizes="(max-width: 1024px) 60vw, 420px" className="object-cover" />
+              <CloudinaryImage shape="tall" src={home.photo} alt={home.title} sizes="(max-width: 1024px) 60vw, 420px" className={home.poster ? 'object-cover object-top' : 'object-cover'} />
               <span className="budget-price tabular-nums">{home.price}</span>
             </Link>
           ))}

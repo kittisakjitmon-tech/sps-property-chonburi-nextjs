@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { shareImages } from '@/lib/shareImage';
 import { notFound } from 'next/navigation';
 import AreaLinks from '@/components/AreaLinks';
 import JsonLd from '@/components/JsonLd';
@@ -43,8 +44,8 @@ export async function generateMetadata({ searchParams }: { searchParams: PageSea
     description: intent.description,
     alternates: { canonical: intent.canonicalPath },
     robots: { index, follow: true },
-    openGraph: { title: intent.title, description: intent.description, url: intent.canonicalPath, type: 'website' },
-    twitter: { title: intent.title, description: intent.description },
+    openGraph: { title: intent.title, description: intent.description, url: intent.canonicalPath, type: 'website', images: shareImages('properties') },
+    twitter: { title: intent.title, description: intent.description, images: shareImages('properties') },
   };
 }
 

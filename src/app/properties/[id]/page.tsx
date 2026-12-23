@@ -11,7 +11,8 @@ import { formatMaskedPrice } from '@/lib/priceFormat';
 import { SITE_URL, absoluteUrl } from '@/lib/site';
 import { mainAreaOf } from '@/lib/areas';
 import { areaPath, getAreaCategory, relatedListings } from '@/lib/areaPages';
-import { getListingCards } from '@/lib/listingData';
+import { getListingCards, getListingTitle } from '@/lib/listingData';
+import { listingCode } from '@/lib/listingTitle';
 import { galleryPhotos } from '@/lib/listingPhotos';
 import Breadcrumbs from '@/components/Breadcrumbs';
 import JsonLd from '@/components/JsonLd';
@@ -49,13 +50,15 @@ export async function generateMetadata({ params }: PropertyDetailPageProps): Pro
   const isRental = property.isRental || property.listingType === 'rent';
   const isInstallment = property.subListingType === 'installment_only' || property.directInstallment;
   const listingLabel = isInstallment ? 'ผ่อนตรง' : isRental ? 'ให้เช่า' : 'ขาย';
-  const title = property.title || `${listingLabel}${typeLabel} ${location}`;
+  const title = property.title ? await getListingTitle(property.id, property.title.trim()) : `${listingLabel}${typeLabel} ${location}`;
+  const code = listingCode(property as { displayId?: string; propertyId?: string });
   const facts = [
     `${listingLabel}${typeLabel} ${location}`,
     property.bedrooms != null ? `${property.bedrooms} ห้องนอน` : '',
     property.bathrooms != null ? `${property.bathrooms} ห้องน้ำ` : '',
     property.area > 0 ? `พื้นที่ ${Math.round(property.area / 4)} ตารางวา` : '',
     property.price > 0 ? `ราคา ${formatMaskedPrice(property.price, isRental && !isInstallment)}` : '',
+    code ? `รหัส ${code}` : '',
   ].filter(Boolean).join(' • ');
   const description = `${facts} ดูรูปภาพ รายละเอียด และนัดชมทรัพย์กับ SPS Property Solution`;
   const canonicalPath = getPropertyPath(property);

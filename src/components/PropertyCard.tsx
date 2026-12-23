@@ -6,17 +6,17 @@ import { Bath, Bed, ChevronLeft, ChevronRight, Heart, Maximize } from 'lucide-re
 import { isFavorite, toggleFavorite } from '@/lib/favorites';
 import { popIcon } from '@/lib/popIcon';
 import { formatPriceShort, hasMaskedPriceRange } from '@/lib/priceFormat';
-import { getCloudinaryFeatureUrl, getCloudinaryThumbUrl } from '@/lib/cloudinary';
+import { isPosterTop, wholePoster } from '@/lib/cloudinary';
 import { getPropertyLabel } from '@/constants/propertyTypes';
 import { getPropertyPath } from '@/lib/propertySlug';
 import { propertyGroupBadge } from '@/lib/propertyGroups';
 import type { PropertyCardPayload } from '@/lib/propertyCardPayload';
-import OptimizedImage from '@/components/OptimizedImage';
+import CloudinaryImage from '@/components/CloudinaryImage';
 
 const ARROW = 'absolute top-1/2 z-[3] hidden h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-white text-ink opacity-0 shadow-[0_2px_10px_rgb(11_19_48/0.25)] transition-opacity group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:hover)]:flex';
 
 /**
- * การ์ดทรัพย์ที่ใช้ทั้งเว็บ: รูปบ้านจริงเป็นตัวเอก เลื่อนดูรูปถัดไปได้บนการ์ด
+ * การ์ดทรัพย์ที่ใช้ทั้งเว็บ: รูปแรกคือรูปที่ติดดาวในหลังบ้าน เลื่อนดูรูปถัดไปได้บนการ์ด
  * กดแล้วรูปขยายต่อเนื่องไปเป็นรูปแรกของหน้ารายละเอียด (View Transition)
  * featured = ช่องใหญ่ของชุด ข้อความซ้อนบนรูป · eager = รูปที่เห็นทันทีเมื่อเปิดหน้า
  */
@@ -55,9 +55,10 @@ export default function PropertyCard({
   const area = property.area != null && Number(property.area) > 0 ? Math.round(Number(property.area) / 4) : null;
   const href = getPropertyPath(property);
   const photos = property.images?.length ? property.images : property.coverImageUrl ? [property.coverImageUrl] : [];
+  // หน้าปกเป็นใบปลิว: หัวข้ออยู่มุมบนซ้าย ป้ายจึงย้ายลงล่าง
+  const poster = isPosterTop(photos[0] ?? '');
   const showPrice = property.showPrice !== false;
   const alt = [typeLabel, location].filter(Boolean).join(' ');
-  const loading = eager ? { loading: 'eager' as const, fetchPriority: 'high' as const } : {};
   const specs = [
     property.bedrooms != null ? { icon: Bed, value: property.bedrooms, label: 'ห้องนอน' } : null,
     property.bathrooms != null ? { icon: Bath, value: property.bathrooms, label: 'ห้องน้ำ' } : null,
@@ -97,7 +98,7 @@ export default function PropertyCard({
   );
 
   const tags = (badges.length > 0 || property.isNew) && (
-    <span className="pointer-events-none absolute left-3 top-3 z-[2] flex flex-wrap gap-1.5 pr-12">
+    <span className={`pointer-events-none flex flex-wrap gap-1.5 ${featured && poster ? '' : `absolute left-3 z-[2] pr-12 ${poster ? 'bottom-3' : 'top-3'}`}`}>
       {property.isNew && <span className="inline-flex min-h-7 items-center rounded-full bg-blue-900 px-3 text-[13px] font-medium text-white">ใหม่</span>}
       {badges.map((badge) => (
         <span key={badge} className="inline-flex min-h-7 items-center rounded-full bg-white px-3 text-[13px] font-medium text-ink">{badge}</span>
@@ -120,20 +121,21 @@ export default function PropertyCard({
       <article className="group relative flex min-h-[440px] w-full overflow-hidden rounded-[28px] bg-ink sm:min-h-[520px]">
         {photos[0] && (
           <ViewTransition name={`photo-${property.id}`} share="photo-morph" default="none">
-            <OptimizedImage
-              src={getCloudinaryFeatureUrl(photos[0]) || photos[0]}
+            <CloudinaryImage
+              shape={poster ? 'poster' : 'feature'}
+              src={wholePoster(photos[0])}
               alt={alt}
-              fill
-              {...loading}
+              eager={eager}
               sizes="(max-width: 1024px) 100vw, 620px"
-              className="tile-zoom object-cover"
+              className={`tile-zoom object-cover ${poster ? 'object-top' : ''}`}
             />
           </ViewTransition>
         )}
-        <div className="absolute inset-0 bg-gradient-to-t from-ink/90 via-ink/20 via-45% to-transparent" aria-hidden="true" />
-        {tags}
+        <div className={`absolute inset-0 bg-gradient-to-t to-transparent ${poster ? 'from-ink via-ink/80 via-35% to-65%' : 'from-ink/90 via-ink/20 via-45%'}`} aria-hidden="true" />
+        {!poster && tags}
         {favoriteButton}
         <div className="relative mt-auto flex w-full flex-col gap-2.5 p-6 text-white sm:p-9">
+          {poster && tags}
           <div className="text-[clamp(32px,3.6vw,48px)] font-semibold leading-tight tracking-[-0.02em] tabular-nums">{price}</div>
           <h3 className="m-0 max-w-[30ch] text-lg font-medium leading-snug text-pretty sm:text-xl">
             <Link href={href} className="text-white no-underline after:absolute after:inset-0 after:content-['']">{title}</Link>
@@ -151,7 +153,7 @@ export default function PropertyCard({
       onPointerEnter={() => setArmed(true)}
       onPointerDown={() => setArmed(true)}
     >
-      <div className="relative z-[1] aspect-[4/3] overflow-hidden rounded-[20px] bg-mist">
+      <div className="relative z-[1] aspect-[4/3] overflow-hidden rounded-[14px] bg-mist sm:rounded-[20px]">
         <div
           ref={trackRef}
           onScroll={(event) => {
@@ -163,11 +165,11 @@ export default function PropertyCard({
         >
           {photos.map((src, i) => {
             const image = (i === 0 || armed) && (
-              <OptimizedImage
-                src={getCloudinaryThumbUrl(src) || src}
+              <CloudinaryImage
+                shape="card"
+                src={src}
                 alt={i === 0 ? alt : ''}
-                fill
-                {...(i === 0 ? loading : {})}
+                eager={eager && i === 0}
                 sizes="(max-width: 1024px) 50vw, 300px"
                 className="tile-zoom object-cover"
                 draggable={false}

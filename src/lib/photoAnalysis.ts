@@ -2,12 +2,14 @@ import sharp from 'sharp';
 
 /**
  * แยก "รูปบ้านจริง" ออกจาก "ใบปลิว" และหาแถบเบลอที่ถูกเติมรอบรูป
- * ประกาศส่วนใหญ่ใช้ใบปลิวเป็นหน้าปก การ์ดบนเว็บจึงเลือกรูปบ้านจริงในชุดเดียวกันแทน
+ * หน้าปกใช้รูปที่เจ้าของติดดาวไว้เสมอ ผลตรวจใช้กับรูปถัดไปบนการ์ด และการครอปใบปลิวแนวตั้งให้เห็นหัวข้อ
  * ใช้ฝั่งเซิร์ฟเวอร์และใน scripts/listing-photos.ts เท่านั้น
  */
 
 export type PhotoCheck = {
   flyer: boolean;
+  /** กว้าง ÷ สูง หลังตัดขอบเบลอ */
+  ratio: number;
   /** ส่วนที่คมจริงหลังตัดแถบเบลอ เช่น { h: 0.62 } = ตัดบนล่างเหลือ 62% ของความสูง */
   keep: { w?: number; h?: number };
 };
@@ -33,7 +35,26 @@ function sharpPart(energy: number[]) {
   return Math.max(0.3, 1 - 2 * Math.max(start, end) - 0.02);
 }
 
-export async function checkPhoto(file: Buffer, isCover: boolean): Promise<PhotoCheck> {
+/**
+ * ใบปลิวที่มีแถบเบลอด้านข้างมักมีขอบเบลอบาง ๆ (2.5%) บนและล่างด้วย
+ * ดูจากแถวบนสุดตรงกลางรูป ขอบเบลอได้ไม่เกิน 1.9 รูปที่ไม่มีขอบได้ 3.6 ขึ้นไป
+ */
+function hasThinTopBar(light: Float32Array, width: number, height: number, keepWidth: number) {
+  const from = Math.ceil((width * (1 - keepWidth)) / 2) + 3;
+  const depth = Math.max(2, Math.floor(height * 0.018));
+  let total = 0;
+  let counted = 0;
+  for (let y = 1; y <= depth; y += 1) {
+    for (let x = from; x < width - from; x += 1) {
+      const i = y * width + x;
+      total += Math.abs(2 * light[i] - light[i - 1] - light[i + 1]);
+      counted += 1;
+    }
+  }
+  return counted > 0 && total / counted < 2.7;
+}
+
+export async function checkPhoto(file: Buffer): Promise<PhotoCheck> {
   const { data, info } = await sharp(file)
     .rotate()
     .resize(320, 320, { fit: 'inside', withoutEnlargement: true })
@@ -79,17 +100,19 @@ export async function checkPhoto(file: Buffer, isCover: boolean): Promise<PhotoC
   }
 
   const ratio = (width * w) / (height * h);
-  // ใบปลิวเป็นแนวตั้งสัดส่วน A4 (0.71) หน้าปกที่เป็นแนวตั้งแทบทั้งหมดคือใบปลิว จึงเผื่อช่วงกว้างกว่ารูปอื่น
-  const [low, high] = isCover ? [0.55, 0.78] : [0.62, 0.72];
-  const flyer = (ratio > low && ratio < high)
+  // ใบปลิวเป็นแนวตั้งสัดส่วน A4 (0.71) ส่วนรูปถ่ายแนวตั้งจากมือถือเป็น 0.75 หรือ 0.56
+  const flyer = (ratio > 0.62 && ratio < 0.73)
     || sharpShare > 0.17
     || (flatShare > 0.55 && sharpShare > 0.045)
     || navy / counted > 0.6;
+  // ตัด 2% พอ หัวข้อบนใบปลิวมักชิดขอบ
+  const keepHeight = h === 1 && flyer && w < 1 && hasThinTopBar(light, width, height, w) ? 0.96 : h;
   return {
     flyer,
+    ratio: ratio * (h / keepHeight),
     keep: {
       ...(w < 1 ? { w: Number(w.toFixed(2)) } : {}),
-      ...(h < 1 ? { h: Number(h.toFixed(2)) } : {}),
+      ...(keepHeight < 1 ? { h: Number(keepHeight.toFixed(2)) } : {}),
     },
   };
 }

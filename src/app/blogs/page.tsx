@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { shareImages } from '@/lib/shareImage';
 import { notFound } from 'next/navigation';
 import BlogCard from '@/components/BlogCard';
 import Breadcrumbs from '@/components/Breadcrumbs';
@@ -30,8 +31,8 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
     title,
     description: DESCRIPTION,
     alternates: { canonical: pagePath(page) },
-    openGraph: { title, description: DESCRIPTION, url: pagePath(page), type: 'website' },
-    twitter: { title, description: DESCRIPTION },
+    openGraph: { title, description: DESCRIPTION, url: pagePath(page), type: 'website', images: shareImages('blogs') },
+    twitter: { title, description: DESCRIPTION, images: shareImages('blogs') },
   };
 }
 
